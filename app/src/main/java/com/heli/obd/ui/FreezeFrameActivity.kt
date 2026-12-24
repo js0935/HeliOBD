@@ -37,6 +37,8 @@ class FreezeFrameActivity : BaseActivity() {
     private lateinit var triggerDescText: TextView
     private lateinit var valueList: LinearLayout
     private lateinit var diagList: LinearLayout
+    private lateinit var frameBtn: Button
+    private var frame = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,10 +48,21 @@ class FreezeFrameActivity : BaseActivity() {
         triggerDescText = findViewById(R.id.freeze_trigger_desc)
         valueList = findViewById(R.id.freeze_value_list)
         diagList = findViewById(R.id.freeze_diag_list)
+        frameBtn = findViewById(R.id.btn_freeze_frame)
 
         findViewById<View>(R.id.btn_back).setOnClickListener { finish() }
         findViewById<Button>(R.id.btn_freeze_refresh).setOnClickListener { load() }
+        frameBtn.setOnClickListener {
+            frame = (frame + 1) % 3
+            renderFrameLabel()
+            load()
+        }
+        renderFrameLabel()
         load()
+    }
+
+    private fun renderFrameLabel() {
+        frameBtn.text = getString(R.string.freeze_frame_label, frame)
     }
 
     private fun load() {
@@ -61,7 +74,7 @@ class FreezeFrameActivity : BaseActivity() {
         val busy = BusyUi.mark(btn, getString(R.string.busy_reading))
         lifecycleScope.launch {
             try {
-                val freeze = withContext(Dispatchers.IO) { obd.readFreezeFrame() }
+                val freeze = withContext(Dispatchers.IO) { obd.readFreezeFrame(frame) }
                 if (freeze == null) {
                     Toast.makeText(this@FreezeFrameActivity, R.string.diag_freeze_none, Toast.LENGTH_SHORT).show()
                     return@launch

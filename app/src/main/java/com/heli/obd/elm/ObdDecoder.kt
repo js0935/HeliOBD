@@ -676,6 +676,34 @@ object ObdDecoder {
     }
 
     /**
+     * 將 Mode 02 回應正規化為 Mode 01 格式供既有解碼器使用：
+     * `42 <PID> <Frame#> <data...>` → `41 <PID> <data...>`；
+     * 若該行沒有 Frame 位元組（僅 3 bytes）則只把開頭 42 改為 41。
+     * 保留 KWP/ISO 3-byte header（若有）。純函數，可單元測試。
+     */
+    fun normalizeMode02Response(hexResponse: String): String {
+        val lines = hexResponse.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        if (lines.isEmpty()) return hexResponse
+        val out = mutableListOf<String>()
+        for (line in lines) {
+            val tokens = line.split(WS).filter { it.isNotEmpty() }
+            val header = if (isElmHeaderTokens(tokens)) tokens.take(3) else emptyList()
+            val body = if (header.isNotEmpty()) tokens.drop(3) else tokens
+            if (body.size >= 2 && body[0].equals("42", ignoreCase = true)) {
+                val fixed = if (body.size >= 4) {
+                    listOf("41", body[1]) + body.drop(3)
+                } else {
+                    listOf("41") + body.drop(1)
+                }
+                out.add((header + fixed).joinToString(" "))
+            } else {
+                out.add(line)
+            }
+        }
+        return out.joinToString("\n")
+    }
+
+    /**
      * 將 UDS 回應轉換為 OBD-II 回應格式，供現有解碼器直接解析。
      * UDS ReadDataByIdentifier 回應為 `62 <DID高> <DID低> <data…>`（如 `62 F4 0C …`）；
      * 轉為 `<targetMode> <DID低> <data…>`（如 `41 0C …`）。

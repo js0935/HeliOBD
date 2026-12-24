@@ -1226,66 +1226,91 @@ class ObdManager(
         return version.uppercase().contains("V1.5")
     }
 
-    /** 凍結框：讀取觸發碼 + 關鍵數據的凍結值（mode 02，批次取回） */
-    fun readFreezeFrame(): FreezeFrame? {
+    /**
+     * 凍結框：讀取觸發碼 + 關鍵數據的凍結值（mode 02，指定幀號 frame 0..255）。
+     * 每個 PID 以 `02 <PID> <frame>` 個別讀取，回應經 normalizeMode02Response 正規化後解碼。
+     */
+    fun readFreezeFrame(frame: Int = 0): FreezeFrame? {
+        val safeFrame = frame.coerceIn(0, 255)
         if (demoMode) {
-            return FreezeFrame(
-                triggerDtc = "P0300",
-                values = mapOf(
-                    R.string.pid_name_coolant to 88, R.string.pid_name_rpm to 3100,
-                    R.string.pid_name_speed to 12, R.string.pid_name_load to 42,
-                    R.string.pid_name_intake to 45, R.string.pid_name_map to 55,
-                    R.string.pid_name_throttle to 30, R.string.pid_name_fuel_level to 60,
-                ),
-                floatValues = mapOf(
-                    R.string.pid_name_maf to 6.2f, R.string.pid_name_timing_advance to 8f,
-                    R.string.pid_name_module_voltage to 13.8f,
-                    R.string.pid_name_fuel_trim to -2.5f, R.string.pid_name_afr to 14.2f,
-                ),
-            )
+            return when (safeFrame) {
+                0 -> FreezeFrame(
+                    triggerDtc = "P0300",
+                    values = mapOf(
+                        R.string.pid_name_coolant to 88, R.string.pid_name_rpm to 3100,
+                        R.string.pid_name_speed to 12, R.string.pid_name_load to 42,
+                        R.string.pid_name_intake to 45, R.string.pid_name_map to 55,
+                        R.string.pid_name_throttle to 30, R.string.pid_name_fuel_level to 60,
+                    ),
+                    floatValues = mapOf(
+                        R.string.pid_name_maf to 6.2f, R.string.pid_name_timing_advance to 8f,
+                        R.string.pid_name_module_voltage to 13.8f,
+                        R.string.pid_name_fuel_trim to -2.5f, R.string.pid_name_afr to 14.2f,
+                    ),
+                )
+                1 -> FreezeFrame(
+                    triggerDtc = "P0171",
+                    values = mapOf(
+                        R.string.pid_name_coolant to 92, R.string.pid_name_rpm to 2450,
+                        R.string.pid_name_speed to 38, R.string.pid_name_load to 55,
+                        R.string.pid_name_intake to 42, R.string.pid_name_map to 62,
+                        R.string.pid_name_throttle to 22, R.string.pid_name_fuel_level to 48,
+                    ),
+                    floatValues = mapOf(
+                        R.string.pid_name_maf to 7.8f, R.string.pid_name_timing_advance to 12f,
+                        R.string.pid_name_module_voltage to 14.1f,
+                        R.string.pid_name_fuel_trim to 9.5f, R.string.pid_name_afr to 15.6f,
+                    ),
+                )
+                else -> null
+            }
         }
         if (!isConnected()) return null
         if (isExtrasUnsupported(ObdConstants.MODE_FREEZE_FRAME)) return null
         return withPollingPaused {
-        val triggerRaw = sendCommand(ObdConstants.MODE_CURRENT_DATA + ObdConstants.PID_FREEZE_DTC)
-        // 觸發碼回應非「41」前綴（log 實例：`0102 -> 10 C5`）代表該車不支援凍結框，
-        // 後續 19 個 02xx PID 也只會回無效回應，直接中止讀取
-        if (triggerRaw == null || !triggerRaw.trim().startsWith("41")) {
-            ObdLog.log("freeze frame trigger 回應無效（${triggerRaw?.trim() ?: "無回應"}），跳過凍結框讀取")
-            recordExtrasFailure(ObdConstants.MODE_FREEZE_FRAME)
-            return null
-        }
-        recordExtrasSuccess(ObdConstants.MODE_FREEZE_FRAME)
-        val trigger = ObdDecoder.freezeDtc(triggerRaw)
-        val intPids = ObdConstants.FREEZE_FRAME_PIDS.map { it.first }
-        val intResponses = sendBatchMode01(intPids, mode = ObdConstants.MODE_FREEZE_FRAME)
-        if (intResponses.values.none { it != null }) return null
-        val values = ObdConstants.FREEZE_FRAME_PIDS.associate { (pid, labelRes) ->
-            labelRes to when (pid) {
-                ObdConstants.PID_COOLANT -> intResponses[pid]?.let { ObdDecoder.coolantTemp(it) }
-                ObdConstants.PID_RPM -> intResponses[pid]?.let { ObdDecoder.rpm(it) }
-                ObdConstants.PID_SPEED -> intResponses[pid]?.let { ObdDecoder.speed(it) }
-                ObdConstants.PID_LOAD -> intResponses[pid]?.let { ObdDecoder.engineLoad(it) }
-                ObdConstants.PID_INTAKE -> intResponses[pid]?.let { ObdDecoder.intakeTemp(it) }
-                ObdConstants.PID_MAP -> intResponses[pid]?.let { ObdDecoder.manifoldPressure(it) }
-                ObdConstants.PID_THROTTLE -> intResponses[pid]?.let { ObdDecoder.throttlePosition(it) }
-                ObdConstants.PID_FUEL_LEVEL -> intResponses[pid]?.let { ObdDecoder.fuelLevel(it) }
-                else -> null
+            val frameHex = "%02X".format(safeFrame)
+            val triggerRaw = sendCommand(ObdConstants.MODE_FREEZE_FRAME + ObdConstants.PID_FREEZE_DTC + frameHex)
+            val triggerNorm = triggerRaw?.let { ObdDecoder.normalizeMode02Response(it) }
+            // 正規化後應以「41」開頭（原回應 42）；否則代表該幀不存在或不支援凍結框
+            if (triggerNorm == null || !triggerNorm.trim().startsWith("41")) {
+                ObdLog.log("freeze frame trigger frame=$safeFrame 回應無效（${triggerRaw?.trim() ?: "無回應"}）")
+                recordExtrasFailure(ObdConstants.MODE_FREEZE_FRAME)
+                return@withPollingPaused null
             }
-        }
-        val floatPids = ObdConstants.FREEZE_FRAME_FLOAT_PIDS.map { it.first }
-        val floatResponses = sendBatchMode01(floatPids, mode = ObdConstants.MODE_FREEZE_FRAME)
-        val floatValues = ObdConstants.FREEZE_FRAME_FLOAT_PIDS.associate { (pid, labelRes) ->
-            labelRes to when (pid) {
-                ObdConstants.PID_MAF -> floatResponses[pid]?.let { ObdDecoder.maf(it) }
-                ObdConstants.PID_TIMING_ADVANCE -> floatResponses[pid]?.let { ObdDecoder.timingAdvance(it) }
-                ObdConstants.PID_MODULE_VOLTAGE -> floatResponses[pid]?.let { ObdDecoder.moduleVoltage(it) }
-                ObdConstants.PID_SHORT_FUEL_TRIM -> floatResponses[pid]?.let { ObdDecoder.fuelTrim(it) }
-                ObdConstants.PID_WIDEBAND_AFR -> floatResponses[pid]?.let { ObdDecoder.widebandAfr(it) }
-                else -> null
+            recordExtrasSuccess(ObdConstants.MODE_FREEZE_FRAME)
+            val trigger = ObdDecoder.freezeDtc(triggerNorm)
+
+            fun readMode02(pid: String): String? =
+                sendCommand(ObdConstants.MODE_FREEZE_FRAME + pid + frameHex)
+                    ?.let { ObdDecoder.normalizeMode02Response(it) }
+
+            val values = ObdConstants.FREEZE_FRAME_PIDS.associate { (pid, labelRes) ->
+                val resp = readMode02(pid)
+                labelRes to when (pid) {
+                    ObdConstants.PID_COOLANT -> resp?.let { ObdDecoder.coolantTemp(it) }
+                    ObdConstants.PID_RPM -> resp?.let { ObdDecoder.rpm(it) }
+                    ObdConstants.PID_SPEED -> resp?.let { ObdDecoder.speed(it) }
+                    ObdConstants.PID_LOAD -> resp?.let { ObdDecoder.engineLoad(it) }
+                    ObdConstants.PID_INTAKE -> resp?.let { ObdDecoder.intakeTemp(it) }
+                    ObdConstants.PID_MAP -> resp?.let { ObdDecoder.manifoldPressure(it) }
+                    ObdConstants.PID_THROTTLE -> resp?.let { ObdDecoder.throttlePosition(it) }
+                    ObdConstants.PID_FUEL_LEVEL -> resp?.let { ObdDecoder.fuelLevel(it) }
+                    else -> null
+                }
             }
-        }
-        return FreezeFrame(trigger, values, floatValues)
+            val floatValues = ObdConstants.FREEZE_FRAME_FLOAT_PIDS.associate { (pid, labelRes) ->
+                val resp = readMode02(pid)
+                labelRes to when (pid) {
+                    ObdConstants.PID_MAF -> resp?.let { ObdDecoder.maf(it) }
+                    ObdConstants.PID_TIMING_ADVANCE -> resp?.let { ObdDecoder.timingAdvance(it) }
+                    ObdConstants.PID_MODULE_VOLTAGE -> resp?.let { ObdDecoder.moduleVoltage(it) }
+                    ObdConstants.PID_SHORT_FUEL_TRIM -> resp?.let { ObdDecoder.fuelTrim(it) }
+                    ObdConstants.PID_WIDEBAND_AFR -> resp?.let { ObdDecoder.widebandAfr(it) }
+                    else -> null
+                }
+            }
+            if (values.values.all { it == null } && floatValues.values.all { it == null }) return@withPollingPaused null
+            FreezeFrame(trigger, values, floatValues)
         }
     }
 

@@ -45,6 +45,7 @@ HeliOBD 是一套專為汽機車維修與車主設計的 OBD-II 診斷工具，�
 | 驗車準備 | 排放監測器（I/M）狀態判決 + 驅動週期引導 |
 | 連線診斷 | Adapter 版本、供電電壓、通訊協定一鍵檢測 |
 | 專業診斷 | VIN / 校正 ID / CVN、排放就緒、凍結幀、Mode 06 監控測試、三態故障碼對照 |
+| 凍結框（多幀） | Mode 02 凍結幀快照（觸發 DTC + 關鍵感測器），可切換幀號 0–2；回應經 `normalizeMode02Response` 去除 Frame 位元組後解碼 |
 | UDS 自訂 DID | Mode 22 讀取／Mode 2E 寫入自訂 DID（寫入前二次確認、NRC 中文說明、指令紀錄） |
 | 閾值警示 | 水溫、轉速、電壓超限即時提醒（音效 + 震動 + 系統通知） |
 
@@ -292,7 +293,7 @@ app/src/main/java/com/heli/obd/
     ├── HelioWidgetProvider.kt 桌面小工具（RPM／車速／水溫／電壓）
     ├── UdsActivity.kt       UDS 自訂 DID 讀寫面板
     ├── TripActivity.kt       行程回顧（軌跡檢視 / CSV 分享）
-    ├── FreezeFrameActivity.kt 凍結框（Mode 02 快照 + 診斷建議）
+    ├── FreezeFrameActivity.kt 凍結框（Mode 02 多幀快照 + 診斷建議）
     ├── VehicleInfoActivity.kt 車輛資訊（Mode 09 VIN / 校正 ID / CVN）
     ├── LeafSoHActivity.kt    Leaf 電池健康追蹤
     ├── VehicleReportActivity.kt 車況報告（分享 / AI 提示詞）
@@ -399,6 +400,7 @@ App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選�
 
 | 版本 | 內容 |
 |---|---|
+| v0.4.9 | 自主優化第九批（versionCode 25）：凍結框多幀支援（`ObdManager.readFreezeFrame(frame)` 以 `02 <PID> <frame>` 個別讀取、`ObdDecoder.normalizeMode02Response` 去除 Frame 位元組並修正 Mode 02 解碼、FreezeFrameActivity 幀號切換按鈕 0–2、模擬模式提供幀 0／1 兩組資料）；新增 6 個單元測試（Mode 02 正規化與解碼，總計 394 例） |
 | v0.4.8 | 自主優化第八批（versionCode 24）：Mode 06 監控測試圖表化（`Mode06Analyzer` 計算各測試在 min–max 區間的相對位置，ProDiag 顯示 BarChartView 與通過／失敗統計）；獨立 Web 儀表板新增「匯出摘要 CSV」（KPI＋時間分桶，`summaryCsv/bucketsCsv/exportCsvText`）；新增 5 個單元測試（Mode06Analyzer，總計 388 例）＋ 4 個 dashboard 測試（總計 19 例） |
 | v0.4.7 | 自主優化第七批（versionCode 23）：自動行程偵測（`TripRecorder` 連續靜止 5 分鐘自動結束並儲存行程、再次移動自動開始新行程，`shouldAutoStop/shouldAutoStart` 純函數）；WebDAV 雲端備份（`WebDavClient` PUT＋Basic 認證，設定頁 URL／帳密／自動上傳，密碼非空時以該密碼加密備份，行程結束自動上傳）；工具鏈現代化（Gradle 版本目錄 `gradle/libs.versions.toml`、AGP 8.9.3、targetSdk 36）；新增 6 個單元測試（WebDavClient 4、自動行程判定 2，總計 383 例全數通過） |
 | v0.4.6 | 自主優化第六批（versionCode 22）：UDS 自訂 DID 面板（`UdsActivity`＋`UdsHelper`：22 讀取／2E 寫入、二次確認、NRC 中文說明、指令紀錄）；獨立 Web 儀表板加入 PWA（`manifest.webmanifest`＋`sw.js` 離線快取）；新增 11 個單元測試（UdsHelper 指令組裝／回應解析／NRC，總計 377 例全數通過） |
