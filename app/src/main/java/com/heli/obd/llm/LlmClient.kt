@@ -38,6 +38,7 @@ object LlmClient {
         userPrompt: String,
         timeoutMs: Int = 120_000,
     ): String {
+        validateConfig(config)?.let { throw LlmException(it) }
         val url = URL(config.baseUrl.trimEnd('/') + "/chat/completions")
         val conn = url.openConnection() as HttpURLConnection
         try {
@@ -46,6 +47,7 @@ object LlmClient {
             conn.readTimeout = timeoutMs
             conn.doOutput = true
             conn.setRequestProperty("Content-Type", "application/json")
+            conn.setRequestProperty("Accept", "application/json")
             conn.setRequestProperty("Authorization", "Bearer ${config.apiKey}")
 
             val body = JSONObject()
@@ -65,17 +67,7 @@ object LlmClient {
             if (code !in 200..299) {
                 throw LlmException("HTTP $code: ${raw.take(300)}")
             }
-            val json = JSONObject(raw)
-            val message = json.getJSONArray("choices")
-                .getJSONObject(0)
-                .getJSONObject("message")
-            // content 為空時嘗試 reasoning_content（NVIDIA NIM 推理模型）
-            val content = message.optString("content", "").trim()
-            if (content.isNotBlank()) return content
-            val reasoning = message.optString("reasoning_content", "").trim()
-                .ifBlank { message.optString("reasoning", "").trim() }
-            if (reasoning.isNotBlank()) return reasoning
-            throw LlmException("模型回傳空回應")
+            return parseAssistantText(raw)
         } catch (e: LlmException) {
             throw e
         } catch (e: Exception) {
@@ -83,6 +75,43 @@ object LlmClient {
         } finally {
             conn.disconnect()
         }
+    }
+
+    /** 驗證 API 設定；回傳錯誤訊息，設定有效時回傳 null（純函數，便於測試）。 */
+    fun validateConfig(config: Config): String? {
+        val base = config.baseUrl.trim()
+        if (base.isEmpty()) return "API 端點不可為空"
+        if (!base.startsWith("http://") && !base.startsWith("https://")) {
+            return "API 端點需以 http:// 或 https:// 開頭"
+        }
+        if (config.apiKey.isBlank()) return "API 金鑰不可為空"
+        if (config.model.isBlank()) return "模型名稱不可為空"
+        return null
+    }
+
+    /**
+     * 解析 Chat Completions 回應並取出 assistant 文字（純函數，便於測試）。
+     * 若模型回傳 `reasoning_content` / `reasoning` 而 `content` 為空，自動 fallback。
+     * @throws LlmException 回應格式錯誤或內容為空
+     */
+    fun parseAssistantText(raw: String): String {
+        val json = try {
+            JSONObject(raw)
+        } catch (_: Exception) {
+            throw LlmException("回應不是有效 JSON: ${raw.take(200)}")
+        }
+        val choices = json.optJSONArray("choices")
+            ?: throw LlmException("回應缺少 choices 欄位")
+        if (choices.length() == 0) throw LlmException("回應 choices 為空")
+        val message = choices.optJSONObject(0)?.optJSONObject("message")
+            ?: throw LlmException("回應缺少 message 欄位")
+        // content 為空時嘗試 reasoning_content（NVIDIA NIM 推理模型）
+        val content = message.optString("content", "").trim()
+        if (content.isNotBlank()) return content
+        val reasoning = message.optString("reasoning_content", "").trim()
+            .ifBlank { message.optString("reasoning", "").trim() }
+        if (reasoning.isNotBlank()) return reasoning
+        throw LlmException("模型回傳空回應")
     }
 
     /**

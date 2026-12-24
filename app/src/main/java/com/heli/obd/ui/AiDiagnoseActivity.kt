@@ -190,7 +190,6 @@ class AiDiagnoseActivity : BaseActivity() {
 
         val busy = BusyUi.mark(llmBtn, getString(R.string.busy_analyzing))
         lifecycleScope.launch {
-            resultContainer.removeAllViews()
             try {
                 val answer = withContext(Dispatchers.IO) {
                     val liveSummary = if (obd.isConnected()) {
@@ -204,8 +203,10 @@ class AiDiagnoseActivity : BaseActivity() {
                         userPrompt = LlmClient.buildDiagnosisPrompt(codes, symptomNames, liveSummary),
                     )
                 }
+                resultContainer.removeAllViews()
                 addLlmResultCard(answer)
             } catch (e: Exception) {
+                resultContainer.removeAllViews()
                 showLlmError(e.message ?: "unknown")
             } finally {
                 busy.done()
@@ -215,7 +216,16 @@ class AiDiagnoseActivity : BaseActivity() {
 
     private fun showLlmError(message: String) {
         val err = TextView(this)
-        err.text = getString(R.string.llm_analyze_failed, message)
+        val authFailed = message.contains("HTTP 401") || message.contains("HTTP 403")
+        err.text = if (authFailed) {
+            getString(
+                R.string.llm_analyze_failed_auth,
+                message,
+                getString(R.string.llm_auth_failed_hint),
+            )
+        } else {
+            getString(R.string.llm_analyze_failed, message)
+        }
         err.textSize = 14f
         err.setTextColor(getColor(R.color.danger))
         err.setPadding(0, dp(10), 0, 0)
@@ -229,7 +239,10 @@ class AiDiagnoseActivity : BaseActivity() {
         }
         val keyInput = EditText(this).apply {
             hint = getString(R.string.llm_api_key_hint)
-            inputType = android.text.InputType.TYPE_CLASS_TEXT
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            transformationMethod =
+                android.text.method.PasswordTransformationMethod.getInstance()
             setPadding(dp(12), dp(10), dp(12), dp(10))
             setBackgroundResource(R.drawable.bg_input)
             setText(LlmStore.load(this@AiDiagnoseActivity).apiKey)
@@ -292,7 +305,7 @@ class AiDiagnoseActivity : BaseActivity() {
         btnRow.setPadding(0, dp(8), 0, 0)
 
         val shareBtn = TextView(this)
-        shareBtn.text = "分享"
+        shareBtn.text = getString(R.string.llm_share)
         shareBtn.textSize = 13f
         shareBtn.setTextColor(getColor(R.color.primary))
         shareBtn.setPadding(dp(12), dp(6), dp(12), dp(6))
@@ -300,14 +313,17 @@ class AiDiagnoseActivity : BaseActivity() {
         shareBtn.setOnClickListener {
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, "HeliOBD AI 診斷結果\n\n$answer")
+                putExtra(
+                    Intent.EXTRA_TEXT,
+                    getString(R.string.llm_share_header) + "\n\n" + answer,
+                )
             }
-            startActivity(Intent.createChooser(intent, "分享診斷結果"))
+            startActivity(Intent.createChooser(intent, getString(R.string.llm_share_title)))
         }
         btnRow.addView(shareBtn)
 
         val copyBtn = TextView(this)
-        copyBtn.text = "複製"
+        copyBtn.text = getString(R.string.llm_copy)
         copyBtn.textSize = 13f
         copyBtn.setTextColor(getColor(R.color.primary))
         copyBtn.setPadding(dp(12), dp(6), dp(12), dp(6))
@@ -321,7 +337,7 @@ class AiDiagnoseActivity : BaseActivity() {
         copyBtn.setOnClickListener {
             val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText("ai_diagnosis", answer))
-            Toast.makeText(this, "已複製到剪貼簿", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.llm_copied, Toast.LENGTH_SHORT).show()
         }
         btnRow.addView(copyBtn)
 

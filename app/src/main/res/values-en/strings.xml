@@ -182,6 +182,13 @@
     <string name="llm_api_key_hint">nvapi-…</string>
     <string name="llm_model_label">Model</string>
     <string name="llm_model_hint">nvidia/nemotron-3-ultra-550b-a55b</string>
+    <string name="llm_share">Share</string>
+    <string name="llm_copy">Copy</string>
+    <string name="llm_copied">Copied to clipboard</string>
+    <string name="llm_share_title">Share diagnosis result</string>
+    <string name="llm_share_header">HeliOBD AI diagnosis result</string>
+    <string name="llm_auth_failed_hint">The API key may be invalid or expired. Update it in Settings → AI Service.</string>
+    <string name="llm_analyze_failed_auth">AI analysis failed: %1$s\n%2$s</string>
     <!-- Trip review -->
     <string name="trip_record_start">Start Recording</string>
     <string name="trip_record_stop">Stop Recording</string>

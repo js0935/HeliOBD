@@ -362,7 +362,7 @@ App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選�
 
 | 版本 | 內容 |
 |---|---|
-| v0.4.0 | 品質閘門與數據分析儀表板（versionCode 16）：補齊 3 個 MissingTranslation（Lint 恢復 0 errors）；清除 32 個 UseKtx、6 個 UnusedResources、1 個 NestedWeights；lifecycle 2.11.1、work-runtime-ktx 2.12.0；BackupStore v2 納入 trips / datalog / charts 目錄與版本檢查；新增數據分析儀表板（KPI 卡、時間範圍篩選、里程／油耗切換、每日趨勢長條圖）；新增 59 個單元測試（AnalyticsEngine / BackupStore 編解碼 / DrivingScoreEngine / DiagnosisEngine / HealthCheckEngine / CspCodec，總計 253 例全數通過） |
+| v0.4.0 | 品質閘門、AI 診斷修正與數據分析儀表板（versionCode 16）：補齊 3 個 MissingTranslation（Lint 恢復 0 errors）；清除 32 個 UseKtx、6 個 UnusedResources、1 個 NestedWeights；lifecycle 2.11.1、work-runtime-ktx 2.12.0；BackupStore v2 納入 trips / datalog / charts 目錄與版本檢查；AI 診斷修正（LLM 載入提示不再被立即清除、API 金鑰輸入遮罩、401/403 金鑰失效提示、分享／複製字串資源化、LlmClient 設定驗證與回應解析抽為可測試純函數）；新增數據分析儀表板（KPI 卡、時間範圍篩選、里程／油耗切換、每日趨勢長條圖）；新增 73 個單元測試（AnalyticsEngine / BackupStore 編解碼 / DrivingScoreEngine / DiagnosisEngine / HealthCheckEngine / CspCodec / LlmClient，總計 267 例全數通過） |
 | v0.3.4 | Android 16 LOG 分享修正（versionCode 15）：改用 MANAGE_EXTERNAL_STORAGE + 私有目錄；LOG 分享清除 IS_PENDING 後查詢；新增備份 / 還原、LLM 設定、Leaf SoH、車輛資訊、凍結框、BLE / WiFi 連線、CSP 匯入匯出等模組 |
 | v0.3.3 | LOG 自動上傳 v0.3.3（versionCode 14）：OBD 斷線時自動將診斷 LOG 上傳到 GitHub Issues；移除手動上傳按鈕，改為設定頁開關控制（預設開啟）；GitHub Token 已內建免設定 |
 | v0.3.2 | GitHub Token 內建 v0.3.2（versionCode 13）：GitHub Token 以翻轉+Base64 混淆內建於 App，上傳 LOG 免手動設定 |

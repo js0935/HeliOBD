@@ -1,0 +1,129 @@
+package com.heli.obd.llm
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class LlmClientTest {
+
+    private fun config(
+        baseUrl: String = "https://integrate.api.nvidia.com/v1",
+        apiKey: String = "nvapi-test",
+        model: String = "nvidia/nemotron-3-ultra-550b-a55b",
+    ) = LlmClient.Config(baseUrl, apiKey, model)
+
+    // ===== validateConfig =====
+
+    @Test
+    fun `validateConfig 有效設定回傳 null`() {
+        assertNull(LlmClient.validateConfig(config()))
+        assertNull(LlmClient.validateConfig(config(baseUrl = "http://localhost:11434/v1")))
+    }
+
+    @Test
+    fun `validateConfig 空白端點 金鑰 模型皆回傳錯誤`() {
+        assertNotNull(LlmClient.validateConfig(config(baseUrl = "  ")))
+        assertNotNull(LlmClient.validateConfig(config(apiKey = " ")))
+        assertNotNull(LlmClient.validateConfig(config(model = "")))
+    }
+
+    @Test
+    fun `validateConfig 端點缺少 http 或 https 回傳錯誤`() {
+        assertNotNull(LlmClient.validateConfig(config(baseUrl = "integrate.api.nvidia.com/v1")))
+        assertNotNull(LlmClient.validateConfig(config(baseUrl = "ftp://example.com/v1")))
+    }
+
+    // ===== parseAssistantText =====
+
+    @Test
+    fun `parseAssistantText 取出 content 並去除空白`() {
+        val raw = """{"choices":[{"message":{"role":"assistant","content":"  檢查火星塞  "}}]}"""
+        assertEquals("檢查火星塞", LlmClient.parseAssistantText(raw))
+    }
+
+    @Test
+    fun `parseAssistantText content 為空時 fallback 到 reasoning_content`() {
+        val raw = """{"choices":[{"message":{"content":"","reasoning_content":" 推理內容 "}}]}"""
+        assertEquals("推理內容", LlmClient.parseAssistantText(raw))
+    }
+
+    @Test
+    fun `parseAssistantText content 與 reasoning_content 皆空時 fallback 到 reasoning`() {
+        val raw = """{"choices":[{"message":{"content":null,"reasoning_content":" ","reasoning":"備援內容"}}]}"""
+        assertEquals("備援內容", LlmClient.parseAssistantText(raw))
+    }
+
+    @Test
+    fun `parseAssistantText 內容全空時拋出 LlmException`() {
+        val raw = """{"choices":[{"message":{"content":"","reasoning_content":"","reasoning":""}}]}"""
+        val ex = assertThrows(LlmClient.LlmException::class.java) {
+            LlmClient.parseAssistantText(raw)
+        }
+        assertEquals("模型回傳空回應", ex.message)
+    }
+
+    @Test
+    fun `parseAssistantText 缺少 choices 或 choices 為空時拋出 LlmException`() {
+        assertThrows(LlmClient.LlmException::class.java) {
+            LlmClient.parseAssistantText("""{"id":"x"}""")
+        }
+        assertThrows(LlmClient.LlmException::class.java) {
+            LlmClient.parseAssistantText("""{"choices":[]}""")
+        }
+    }
+
+    @Test
+    fun `parseAssistantText 缺少 message 時拋出 LlmException`() {
+        assertThrows(LlmClient.LlmException::class.java) {
+            LlmClient.parseAssistantText("""{"choices":[{}]}""")
+        }
+    }
+
+    @Test
+    fun `parseAssistantText 無效 JSON 時拋出 LlmException`() {
+        val ex = assertThrows(LlmClient.LlmException::class.java) {
+            LlmClient.parseAssistantText("<html>502 Bad Gateway</html>")
+        }
+        assertEquals(true, ex.message!!.startsWith("回應不是有效 JSON"))
+    }
+
+    // ===== buildDiagnosisPrompt =====
+
+    @Test
+    fun `buildDiagnosisPrompt 組合故障碼 症狀與即時數據`() {
+        val prompt = LlmClient.buildDiagnosisPrompt(
+            dtcCodes = listOf("P0300", "P0171"),
+            symptomNames = listOf("引擎抖動", "怠速不穩"),
+            liveDataSummary = "RPM=800 車速=0 水溫=90 電壓=14.1",
+        )
+        assertEquals(
+            "故障碼：P0300、P0171\n" +
+                "症狀：引擎抖動、怠速不穩\n" +
+                "即時數據：RPM=800 車速=0 水溫=90 電壓=14.1",
+            prompt,
+        )
+    }
+
+    @Test
+    fun `buildDiagnosisPrompt 僅故障碼`() {
+        assertEquals(
+            "故障碼：P0300",
+            LlmClient.buildDiagnosisPrompt(listOf("P0300"), emptyList(), null),
+        )
+    }
+
+    @Test
+    fun `buildDiagnosisPrompt 僅症狀`() {
+        assertEquals(
+            "症狀：引擎抖動",
+            LlmClient.buildDiagnosisPrompt(emptyList(), listOf("引擎抖動"), null),
+        )
+    }
+
+    @Test
+    fun `buildDiagnosisPrompt 全部為空回傳空字串`() {
+        assertEquals("", LlmClient.buildDiagnosisPrompt(emptyList(), emptyList(), null))
+    }
+}

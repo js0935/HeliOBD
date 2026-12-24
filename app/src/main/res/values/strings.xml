@@ -189,6 +189,13 @@
     <string name="llm_api_key_hint">nvapi-…</string>
     <string name="llm_model_label">模型名稱</string>
     <string name="llm_model_hint">nvidia/nemotron-3-ultra-550b-a55b</string>
+    <string name="llm_share">分享</string>
+    <string name="llm_copy">複製</string>
+    <string name="llm_copied">已複製到剪貼簿</string>
+    <string name="llm_share_title">分享診斷結果</string>
+    <string name="llm_share_header">HeliOBD AI 診斷結果</string>
+    <string name="llm_auth_failed_hint">API 金鑰可能無效或已過期，請到「設定 → AI 服務設定」更新。</string>
+    <string name="llm_analyze_failed_auth">AI 分析失敗：%1$s\n%2$s</string>
     <!-- 雲端備份 -->
     <string name="settings_backup_label">雲端備份</string>
     <string name="settings_backup_desc">將設定、自訂 PID、保養與電池紀錄等打包為單一備份檔，可存放至 Google Drive 或其他雲端。</string>
