@@ -402,7 +402,7 @@ App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選�
 
 | 版本 | 內容 |
 |---|---|
-| v0.5.1 | 自主優化第十一批（versionCode 27）：instrumentation 測試骨架（`app/src/androidTest`＋`UiSmokeTest`：UdsActivity／FuelLogActivity 啟動與元件顯示；`AndroidJUnitRunner`、androidx.test core-ktx 1.7.0／ext.junit 1.3.0／espresso 3.7.0；`assembleDebugAndroidTest` 可建置測試 APK）；todo-api 新增 `/openapi.json`（OpenAPI 3 規格）、`Dockerfile`、`README.md`（新增 2 個測試，總計 36 例） |
+| v0.5.1 | 自主優化第十一批（versionCode 27）：instrumentation 測試骨架（`app/src/androidTest`＋`UiSmokeTest`：UdsActivity／FuelLogActivity 啟動與元件顯示，以 `ActivityScenario.onActivity` 檢查不依賴視窗焦點；`AndroidJUnitRunner`、androidx.test core-ktx 1.7.0／ext.junit 1.3.0／espresso 3.7.0；`assembleDebugAndroidTest` 可建置測試 APK，並已於 Android 11（API 30）模擬器實測 **2/2 通過**）；todo-api 新增 `/openapi.json`（OpenAPI 3 規格）、`Dockerfile`、`README.md`（新增 2 個測試，總計 36 例） |
 | v0.5.0 | 自主優化第十批（versionCode 26）：自動行程偵測設定開關（設定頁「自動行程偵測」Switch，`trip_prefs` 持久化，預設開啟；關閉時維持連線即錄製的原始行為）；ProDiag Mode 06 新增通過／失敗統計摘要（`Mode06Analyzer.passCount/failCount` 接入 UI）；todo-api 新增分頁（`limit`／`offset`，回傳 `total/limit/offset`，無分頁參數時維持原回應格式；新增 7 個測試，總計 34 例） |
 | v0.4.9 | 自主優化第九批（versionCode 25）：凍結框多幀支援（`ObdManager.readFreezeFrame(frame)` 以 `02 <PID> <frame>` 個別讀取、`ObdDecoder.normalizeMode02Response` 去除 Frame 位元組並修正 Mode 02 解碼、FreezeFrameActivity 幀號切換按鈕 0–2、模擬模式提供幀 0／1 兩組資料）；新增 6 個單元測試（Mode 02 正規化與解碼，總計 394 例） |
 | v0.4.8 | 自主優化第八批（versionCode 24）：Mode 06 監控測試圖表化（`Mode06Analyzer` 計算各測試在 min–max 區間的相對位置，ProDiag 顯示 BarChartView 與通過／失敗統計）；獨立 Web 儀表板新增「匯出摘要 CSV」（KPI＋時間分桶，`summaryCsv/bucketsCsv/exportCsvText`）；新增 5 個單元測試（Mode06Analyzer，總計 388 例）＋ 4 個 dashboard 測試（總計 19 例） |
