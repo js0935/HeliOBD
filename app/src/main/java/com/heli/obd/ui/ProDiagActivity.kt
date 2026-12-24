@@ -19,6 +19,7 @@ import com.heli.obd.MainActivity
 import com.heli.obd.R
 import com.heli.obd.elm.FreezeFrame
 import com.heli.obd.elm.ImReadiness
+import com.heli.obd.analytics.Mode06Analyzer
 import com.heli.obd.elm.MonitorTest
 import com.heli.obd.elm.ObdDecoder
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +55,7 @@ class ProDiagActivity : BaseActivity() {
     private lateinit var readinessList: LinearLayout
     private lateinit var freezeList: LinearLayout
     private lateinit var monitorList: LinearLayout
+    private lateinit var monitorChart: BarChartView
     private lateinit var confirmedList: LinearLayout
     private lateinit var pendingList: LinearLayout
     private lateinit var permanentList: LinearLayout
@@ -72,6 +74,7 @@ class ProDiagActivity : BaseActivity() {
         readinessList = findViewById(R.id.pro_readiness_list)
         freezeList = findViewById(R.id.pro_freeze_list)
         monitorList = findViewById(R.id.pro_monitor_list)
+        monitorChart = findViewById(R.id.pro_monitor_chart)
         confirmedList = findViewById(R.id.pro_dtc_confirmed)
         pendingList = findViewById(R.id.pro_dtc_pending)
         permanentList = findViewById(R.id.pro_dtc_permanent)
@@ -169,6 +172,18 @@ class ProDiagActivity : BaseActivity() {
             val passText = test.passed?.let { if (it) getString(R.string.diag_monitor_pass) else getString(R.string.diag_monitor_fail) } ?: ""
             val suffix = test.cylinder?.let { getString(R.string.pro_diag_cylinder, it) + " " } ?: ""
             addRow(monitorList, name, "$suffix$valueText$unitText $passText".trim())
+        }
+        val points = Mode06Analyzer.chartPoints(tests)
+        if (points.size >= 2) {
+            monitorChart.visibility = View.VISIBLE
+            val labels = points.map { p ->
+                "%02X/%02X".format(p.test.tid, p.test.testId)
+            }
+            val values = points.map { it.ratio * 100f }
+            monitorChart.setData(labels, values, getString(R.string.pro_diag_chart_unit))
+        } else {
+            monitorChart.visibility = View.GONE
+            monitorChart.setData(emptyList(), emptyList())
         }
     }
 

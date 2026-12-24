@@ -202,6 +202,7 @@ app/src/main/java/com/heli/obd/
 ├── analytics/              數據分析
 │   ├── AnalyticsEngine.kt  行程 KPI 彙總 / 時間範圍與車輛篩選 / 每日趨勢分桶 / 行程比較 / 疊圖正規化 / 月度彙總 / CSV 匯出（純 JVM）
 │   ├── ReportEngine.kt     HTML 行車報告產生器（KPI / 月度彙總 / 行程明細；純 JVM）
+│   ├── Mode06Analyzer.kt   Mode 06 監控測試區間位置與通過統計（純 JVM）
 │   └── TripAnalyzer.kt     行程停留點偵測（連續車速 0 達門檻；純 JVM）
 ├── backup/                 設定備份
 │   ├── BackupStore.kt      全資料備份 / 還原（SharedPreferences + 檔案 + trips/datalog/charts 目錄，v2；可排除敏感資料）
@@ -398,6 +399,7 @@ App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選�
 
 | 版本 | 內容 |
 |---|---|
+| v0.4.8 | 自主優化第八批（versionCode 24）：Mode 06 監控測試圖表化（`Mode06Analyzer` 計算各測試在 min–max 區間的相對位置，ProDiag 顯示 BarChartView 與通過／失敗統計）；獨立 Web 儀表板新增「匯出摘要 CSV」（KPI＋時間分桶，`summaryCsv/bucketsCsv/exportCsvText`）；新增 5 個單元測試（Mode06Analyzer，總計 388 例）＋ 4 個 dashboard 測試（總計 19 例） |
 | v0.4.7 | 自主優化第七批（versionCode 23）：自動行程偵測（`TripRecorder` 連續靜止 5 分鐘自動結束並儲存行程、再次移動自動開始新行程，`shouldAutoStop/shouldAutoStart` 純函數）；WebDAV 雲端備份（`WebDavClient` PUT＋Basic 認證，設定頁 URL／帳密／自動上傳，密碼非空時以該密碼加密備份，行程結束自動上傳）；工具鏈現代化（Gradle 版本目錄 `gradle/libs.versions.toml`、AGP 8.9.3、targetSdk 36）；新增 6 個單元測試（WebDavClient 4、自動行程判定 2，總計 383 例全數通過） |
 | v0.4.6 | 自主優化第六批（versionCode 22）：UDS 自訂 DID 面板（`UdsActivity`＋`UdsHelper`：22 讀取／2E 寫入、二次確認、NRC 中文說明、指令紀錄）；獨立 Web 儀表板加入 PWA（`manifest.webmanifest`＋`sw.js` 離線快取）；新增 11 個單元測試（UdsHelper 指令組裝／回應解析／NRC，總計 377 例全數通過） |
 | v0.4.5 | 自主優化第五批（versionCode 21）：DTC 資料庫線上更新（`DtcUpdater` 從 GitHub Release 下載 `dtc_codes.db`、SQLite 檔頭驗證、`DtcDatabase` 優先採用更新版、設定頁按鈕）；主畫面功能搜尋列（即時篩選 37 個入口）；Quick Settings 磚（`HelioTileService`，顯示連線狀態、點擊開即時數據）；桌面小工具（`HelioWidgetProvider`，顯示 RPM／車速／水溫／電壓）；todo-api 新增 JSON 檔持久化（`TODO_DATA_FILE`，5 個持久化測試）；新增 5 個單元測試（DtcUpdater 解析與檔頭驗證，總計 366 例全數通過） |

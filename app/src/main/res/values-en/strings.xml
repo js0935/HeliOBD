@@ -171,6 +171,7 @@
     <string name="webdav_uploading">Uploading…</string>
     <string name="webdav_backup_ok">Uploaded to WebDAV</string>
     <string name="webdav_backup_failed">WebDAV upload failed: %1$s</string>
+    <string name="pro_diag_chart_unit">Range position (%)</string>
     <string name="feat_desc_multi_car">Manage multiple bikes on one device</string>
 
     <!-- License -->
