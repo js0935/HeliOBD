@@ -150,6 +150,8 @@ CI 環境可用環境變數 `HELIOBD_GITHUB_TOKEN`、`HELIOBD_LLM_API_KEY`（Git
 gradlew.bat lintDebug          # Android Lint 靜態分析（文字報告）
 gradlew.bat testDebugUnitTest  # 單元測試
 gradlew.bat assembleDebug      # 建置除錯 APK
+gradlew.bat assembleDebugAndroidTest  # 建置 instrumentation 測試 APK
+gradlew.bat connectedDebugAndroidTest # 於模擬器／實機執行 UI 冒煙測試
 gradlew.bat assembleRelease    # 建置正式版 APK（正式簽名 + R8）
 ```
 
@@ -342,7 +344,7 @@ app/src/main/java/com/heli/obd/
 | 通訊 | 標準 OBD-II Mode 01/02/03/05/06/08/0A + AT 指令（OBD 終端機支援 UDS） |
 | 資料庫 | SQLite（assets 打包，28,000+ 筆 DTC 定義）＋ JSON（車廠/車型對照表） |
 | 依賴 | Gradle 版本目錄（`gradle/libs.versions.toml`）：core-ktx 1.17、appcompat 1.8、constraintlayout 2.2.2、lifecycle 2.11.1、core-splashscreen 1.2、work-runtime-ktx 2.12.0；AGP 8.9.3 |
-| 狀態 | 0 errors / 6 warnings（2 類，版本目錄下各重複 3 次；詳見下節，皆為刻意保留） |
+| 狀態 | 0 errors / 12 warnings（版本升級提示，版本目錄下重複回報；詳見下節，皆為刻意保留） |
 
 ---
 
@@ -386,7 +388,7 @@ app/src/main/java/com/heli/obd/
 | Lint 檢查 | 數量 | 說明 |
 |---|---|---|
 | AndroidGradlePluginVersion | 3 | AGP 8.9.3 有 9.5.3 大版本可升；版本目錄下重複回報 3 次，大版本工具鏈遷移（含 compileSdk 37）留待後續 |
-| GradleDependency | 3 | `core-ktx 1.17.0` → `1.20.0` 需 AGP 9.1 + compileSdk 37（大版本工具鏈遷移），鎖定現行版本以保車機場域穩定（lifecycle 已升至 2.11.1、work-runtime-ktx 已升至 2.12.0）；版本目錄下重複回報 3 次 |
+| GradleDependency | 9 | `core-ktx 1.17.0` → `1.20.0` 需 AGP 9.1 + compileSdk 37（大版本工具鏈遷移），鎖定現行版本以保車機場域穩定（lifecycle 已升至 2.11.1、work-runtime-ktx 已升至 2.12.0）；androidTest 依賴（test core-ktx／ext.junit／espresso）之版本提示；版本目錄下重複回報 |
 
 App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選擇性套用：
 
@@ -400,6 +402,7 @@ App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選�
 
 | 版本 | 內容 |
 |---|---|
+| v0.5.1 | 自主優化第十一批（versionCode 27）：instrumentation 測試骨架（`app/src/androidTest`＋`UiSmokeTest`：UdsActivity／FuelLogActivity 啟動與元件顯示；`AndroidJUnitRunner`、androidx.test core-ktx 1.7.0／ext.junit 1.3.0／espresso 3.7.0；`assembleDebugAndroidTest` 可建置測試 APK）；todo-api 新增 `/openapi.json`（OpenAPI 3 規格）、`Dockerfile`、`README.md`（新增 2 個測試，總計 36 例） |
 | v0.5.0 | 自主優化第十批（versionCode 26）：自動行程偵測設定開關（設定頁「自動行程偵測」Switch，`trip_prefs` 持久化，預設開啟；關閉時維持連線即錄製的原始行為）；ProDiag Mode 06 新增通過／失敗統計摘要（`Mode06Analyzer.passCount/failCount` 接入 UI）；todo-api 新增分頁（`limit`／`offset`，回傳 `total/limit/offset`，無分頁參數時維持原回應格式；新增 7 個測試，總計 34 例） |
 | v0.4.9 | 自主優化第九批（versionCode 25）：凍結框多幀支援（`ObdManager.readFreezeFrame(frame)` 以 `02 <PID> <frame>` 個別讀取、`ObdDecoder.normalizeMode02Response` 去除 Frame 位元組並修正 Mode 02 解碼、FreezeFrameActivity 幀號切換按鈕 0–2、模擬模式提供幀 0／1 兩組資料）；新增 6 個單元測試（Mode 02 正規化與解碼，總計 394 例） |
 | v0.4.8 | 自主優化第八批（versionCode 24）：Mode 06 監控測試圖表化（`Mode06Analyzer` 計算各測試在 min–max 區間的相對位置，ProDiag 顯示 BarChartView 與通過／失敗統計）；獨立 Web 儀表板新增「匯出摘要 CSV」（KPI＋時間分桶，`summaryCsv/bucketsCsv/exportCsvText`）；新增 5 個單元測試（Mode06Analyzer，總計 388 例）＋ 4 個 dashboard 測試（總計 19 例） |
