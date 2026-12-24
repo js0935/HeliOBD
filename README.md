@@ -214,7 +214,8 @@ app/src/main/java/com/heli/obd/
 │   ├── LogRedactor.kt      LOG 敏感資料遮罩（VIN / 座標 / token / 授權金鑰；純 JVM）
 │   ├── ObdDecoder.kt       回應解碼（RPM / 車速 / 水溫 / 電壓 / DTC / O2 / EVAP；KWP 3-byte header 剝離）
 │   ├── ObdConstants.kt     PID 與 DTC 描述表（含 ECU header / Mode 05 / Mode 08）
-│   ├── DtcDatabase.kt      DTC 描述資料庫查詢層（assets/dtc_codes.db）
+│   ├── DtcDatabase.kt      DTC 描述資料庫查詢層（assets/dtc_codes.db；優先採用 filesDir 線上更新版）
+│   ├── DtcUpdater.kt       DTC 資料庫線上更新（GitHub Release 資產下載＋SQLite 檔頭驗證）
 │   ├── DeviceReflection.kt 轉接器自我偵測
 │   ├── BtPermissions.kt    藍牙權限（8–11 與 12+）
 │   ├── AlertMonitor.kt     閾值警示（水溫 / 轉速 / 電壓 + 音效 / 震動 / 系統通知）
@@ -282,6 +283,8 @@ app/src/main/java/com/heli/obd/
     ├── FuelLogActivity.kt    加油紀錄與油耗趨勢
     ├── TripCompareActivity.kt 行程比較（指標表＋疊圖）
     ├── VoiceSymptomParser.kt 語音輸入解析（症狀關鍵字＋故障碼；純 JVM）
+    ├── HelioTileService.kt   Quick Settings 磚（連線狀態／開啟即時數據）
+    ├── HelioWidgetProvider.kt 桌面小工具（RPM／車速／水溫／電壓）
     ├── TripActivity.kt       行程回顧（軌跡檢視 / CSV 分享）
     ├── FreezeFrameActivity.kt 凍結框（Mode 02 快照 + 診斷建議）
     ├── VehicleInfoActivity.kt 車輛資訊（Mode 09 VIN / 校正 ID / CVN）
@@ -389,6 +392,7 @@ App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選�
 
 | 版本 | 內容 |
 |---|---|
+| v0.4.5 | 自主優化第五批（versionCode 21）：DTC 資料庫線上更新（`DtcUpdater` 從 GitHub Release 下載 `dtc_codes.db`、SQLite 檔頭驗證、`DtcDatabase` 優先採用更新版、設定頁按鈕）；主畫面功能搜尋列（即時篩選 37 個入口）；Quick Settings 磚（`HelioTileService`，顯示連線狀態、點擊開即時數據）；桌面小工具（`HelioWidgetProvider`，顯示 RPM／車速／水溫／電壓）；todo-api 新增 JSON 檔持久化（`TODO_DATA_FILE`，5 個持久化測試）；新增 5 個單元測試（DtcUpdater 解析與檔頭驗證，總計 366 例全數通過） |
 | v0.4.4 | 自主優化第四批（versionCode 20）：AI 多輪追問（`LlmClient.chatWithHistory/buildChatBody`、對話歷史、結果卡下方追問列）；語音輸入症狀（`RECORD_AUDIO`＋SpeechRecognizer＋`VoiceSymptomParser` 中文關鍵字與 DTC 解析）；前景服務背景錄製（`ObdForegroundService`，連線啟動／斷線停止）；PID 範本庫（`PidTemplates` 12 組常用公式＋自訂 PID 頁「範本」批次匯入）；修復 CSP 批次匯入 ID 重複導致只存一筆的 bug；新增 14 個單元測試（VoiceSymptomParser／PidTemplates／對話 body，總計 361 例全數通過） |
 | v0.4.3 | 自主優化第三批（versionCode 19）：行程比較（`TripCompareActivity`＋`OverlayChartView`＋`AnalyticsEngine.compare/overlaySpeed`）；HTML 行車報告（`ReportEngine`＋儀表板「匯出報告」，含月度彙總表）；行程明細顯示停留次數與時間（`TripAnalyzer` 接入 TripActivity）；LLM 串流輸出（`LlmClient.chatStream/parseSseChunk`，AI 解讀即時逐字顯示）；模型服務預設範例（NVIDIA NIM／Ollama／LM Studio／Groq，設定頁一鍵填入）；新增 16 個單元測試（比較／疊圖／月度彙總／報告／SSE 解析／預設清單，總計 347 例全數通過） |
 | v0.4.2 | 自主優化第二批（versionCode 18）：備份加密（PBKDF2 + AES/GCM，密碼保護；匯出可排除授權金鑰／API Key，匯入自動偵測加密並提示密碼）；權限最小化（移除 `MANAGE_EXTERNAL_STORAGE` 與 `WRITE_EXTERNAL_STORAGE`，LOG 只讀 App 專屬目錄）；儀表板自訂日期區間（DatePicker 起訖）；加油紀錄功能（`FuelLogStore` + `FuelLogActivity`，滿油箱區間實測 L/100km 與趨勢圖）；行程停留點偵測引擎（`TripAnalyzer`）；新增 21 個單元測試（BackupCrypto／FuelLogStore／TripAnalyzer／自訂區間篩選，總計 331 例全數通過） |

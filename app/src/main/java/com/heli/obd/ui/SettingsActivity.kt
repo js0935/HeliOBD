@@ -33,6 +33,7 @@ import com.heli.obd.R
 import com.heli.obd.backup.BackupCrypto
 import com.heli.obd.backup.BackupStore
 import com.heli.obd.elm.BtPermissions
+import com.heli.obd.elm.DtcUpdater
 import com.heli.obd.elm.ObdLog
 import com.heli.obd.elm.LogUploader
 import com.heli.obd.elm.ObdManager
@@ -98,6 +99,7 @@ class SettingsActivity : BaseActivity(), ObdManager.Listener {
         importBtn.setOnClickListener {
             importBackupLauncher.launch(arrayOf("application/json", "text/*"))
         }
+        findViewById<Button>(R.id.btn_dtc_update).setOnClickListener { checkDtcUpdate() }
 
         appearanceValue = findViewById(R.id.settings_appearance_value)
         renderAppearance()
@@ -505,6 +507,21 @@ class SettingsActivity : BaseActivity(), ObdManager.Listener {
                 statusText.setTextColor(getColor(R.color.danger))
                 connectBtn.visibility = View.VISIBLE
                 disconnectBtn.visibility = View.GONE
+            }
+        }
+    }
+
+    private fun checkDtcUpdate() {
+        val btn = findViewById<Button>(R.id.btn_dtc_update)
+        val busy = BusyUi.mark(btn, getString(R.string.dtc_update_checking))
+        lifecycleScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    DtcUpdater.checkAndUpdate(this@SettingsActivity)
+                }
+                Toast.makeText(this@SettingsActivity, result.message, Toast.LENGTH_LONG).show()
+            } finally {
+                busy.done()
             }
         }
     }

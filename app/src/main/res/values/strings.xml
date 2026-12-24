@@ -133,6 +133,15 @@
     <string name="fg_channel_name">OBD 連線狀態</string>
     <string name="pid_templates">範本</string>
     <string name="pid_templates_title">選擇要匯入的 PID 範本</string>
+    <string name="feature_search_hint">搜尋功能…</string>
+    <string name="feature_search_empty">找不到符合的功能</string>
+    <string name="dtc_update_btn">更新 DTC 資料庫</string>
+    <string name="dtc_update_checking">檢查更新中…</string>
+    <string name="qs_tile_label">HeliOBD</string>
+    <string name="widget_title">HeliOBD 即時數據</string>
+    <string name="widget_empty">未連線 · 點擊開啟</string>
+    <string name="widget_line_data">RPM %1$s · %2$s km/h</string>
+    <string name="widget_line_data2">水溫 %1$s°C · %2$s V</string>
     <string name="feat_desc_multi_car">一台裝置管理多台愛車</string>
 
     <!-- 授權 -->

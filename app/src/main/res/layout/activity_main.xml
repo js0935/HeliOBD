@@ -203,6 +203,21 @@
                     android:textSize="13sp" />
             </LinearLayout>
 
+            <EditText
+                android:id="@+id/feature_search"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_input"
+                android:hint="@string/feature_search_hint"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_secondary"
+                android:textSize="14sp" />
+
             <LinearLayout
                 android:id="@+id/feature_container"
                 android:layout_width="match_parent"

@@ -7,6 +7,7 @@ package com.heli.obd.elm
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import java.io.File
 
 /**
  * DTC 描述資料庫查詢層：打包於 assets 的 dtc_codes.db
@@ -19,7 +20,16 @@ object DtcDatabase {
     @Volatile
     private var db: SQLiteDatabase? = null
 
-    /** 首次呼叫時把 assets 的資料庫複製到 app databases 目錄並唯讀開啟。 */
+    /** 重新載入資料庫（線上更新後呼叫）：關閉目前連線並重新開啟 */
+    fun reload(context: Context) {
+        synchronized(this) {
+            runCatching { db?.close() }
+            db = null
+        }
+        ensureReady(context)
+    }
+
+    /** 首次呼叫時把 assets 的資料庫（或 filesDir 的線上更新版）複製到 databases 目錄並唯讀開啟。 */
     fun ensureReady(context: Context) {
         if (db != null) return
         synchronized(this) {
@@ -27,6 +37,14 @@ object DtcDatabase {
             try {
                 val appCtx = context.applicationContext
                 val dbFile = appCtx.getDatabasePath(DB_NAME)
+                // 線上更新版（filesDir/dtc_codes.db）優先：較新且檔頭有效時覆蓋
+                val overrideFile = File(appCtx.filesDir, DB_NAME)
+                if (DtcUpdater.isValidSqliteFile(overrideFile) &&
+                    (!dbFile.exists() || overrideFile.lastModified() > dbFile.lastModified())
+                ) {
+                    dbFile.parentFile?.mkdirs()
+                    overrideFile.copyTo(dbFile, overwrite = true)
+                }
                 if (!dbFile.exists()) {
                     dbFile.parentFile?.mkdirs()
                     appCtx.assets.open(DB_NAME).use { input ->

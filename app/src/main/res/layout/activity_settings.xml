@@ -438,6 +438,17 @@
                 android:textColor="@color/text_primary"
                 android:textSize="14sp" />
         </LinearLayout>
+
+        <Button
+            android:id="@+id/btn_dtc_update"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card"
+            android:text="@string/dtc_update_btn"
+            android:textColor="@color/primary"
+            android:textSize="14sp" />
     </LinearLayout>
 
     <LinearLayout

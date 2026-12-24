@@ -13,6 +13,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -21,6 +22,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import com.heli.obd.elm.AlertMonitor
 import com.heli.obd.elm.DemoConfig
@@ -41,6 +43,7 @@ import com.heli.obd.ui.FreezeFrameActivity
 import com.heli.obd.ui.VehicleInfoActivity
 import com.heli.obd.ui.DrivingScoreActivity
 import com.heli.obd.ui.FuelLogActivity
+import com.heli.obd.ui.HelioWidgetProvider
 import com.heli.obd.ui.DynoActivity
 import com.heli.obd.ui.EcuScanActivity
 import com.heli.obd.ui.EngineSoundActivity
@@ -150,7 +153,9 @@ class MainActivity : BaseActivity() {
         AlertMonitor.attach(ObdManagerHolder.obd(this), applicationContext)
 
         buildDashboardCard()
-        buildFeatureGrid()
+        val searchField = findViewById<EditText>(R.id.feature_search)
+        searchField.doAfterTextChanged { text -> renderFeatureGrid(text?.toString().orEmpty()) }
+        renderFeatureGrid("")
         refreshStatus()
         UpdateCheckWorker.scheduleDaily(this)
         handleUpdateFlow()
@@ -189,11 +194,34 @@ class MainActivity : BaseActivity() {
         SYSTEM(R.string.cat_system),
     }
 
-    private fun buildFeatureGrid() {
+    /** 依搜尋字串重建功能入口網格（空字串 = 顯示全部） */
+    private fun renderFeatureGrid(query: String) {
         val container = findViewById<LinearLayout>(R.id.feature_container)
+        container.removeAllViews()
+        val q = query.trim().lowercase()
+        val filtered = if (q.isEmpty()) {
+            entries
+        } else {
+            entries.filter { e ->
+                getString(e.titleRes).lowercase().contains(q) ||
+                    getString(e.descRes).lowercase().contains(q)
+            }
+        }
+        if (filtered.isEmpty()) {
+            container.addView(
+                TextView(this).apply {
+                    text = getString(R.string.feature_search_empty)
+                    setTextColor(getColor(R.color.text_secondary))
+                    textSize = 14f
+                    gravity = Gravity.CENTER
+                    setPadding(0, dp(24), 0, dp(24))
+                }
+            )
+            return
+        }
         val inflater = LayoutInflater.from(this)
         // 依分類分組，每區塊前加標題；標題可點擊收合/展開，狀態記憶於 SharedPreferences
-        entries.groupBy { categoryOf(it.titleRes) }.forEach { (category, items) ->
+        filtered.groupBy { categoryOf(it.titleRes) }.forEach { (category, items) ->
             val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             val arrow = TextView(this).apply {
                 setTextColor(getColor(R.color.text_secondary))
@@ -267,6 +295,7 @@ class MainActivity : BaseActivity() {
     private val dashboardListener = object : ObdManager.Listener {
         override fun onStateChanged(state: ObdManager.State) {
             renderDashboard(state, obd.latestLiveData)
+            HelioWidgetProvider.refreshAll(applicationContext)
         }
 
         override fun onLiveData(data: ObdManager.LiveData) {
