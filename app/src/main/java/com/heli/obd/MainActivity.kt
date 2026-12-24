@@ -58,6 +58,7 @@ import com.heli.obd.ui.SkidPadActivity
 import com.heli.obd.ui.SmogCheckActivity
 import com.heli.obd.ui.StageTestActivity
 import com.heli.obd.ui.TerminalActivity
+import com.heli.obd.ui.TripCompareActivity
 import com.heli.obd.ui.TripActivity
 import com.heli.obd.ui.VehicleReportActivity
 import com.heli.obd.ui.VehiclesActivity
@@ -106,6 +107,7 @@ class MainActivity : BaseActivity() {
         Entry(R.drawable.ic_compare, R.string.feat_data_compare, R.string.feat_desc_data_compare),
         Entry(R.drawable.ic_chart, R.string.feat_analytics, R.string.feat_desc_analytics),
         Entry(R.drawable.ic_fuel, R.string.feat_fuel_log, R.string.feat_desc_fuel_log),
+        Entry(R.drawable.ic_compare, R.string.feat_trip_compare, R.string.feat_desc_trip_compare),
     Entry(R.drawable.ic_multi, R.string.feat_multi_car, R.string.feat_desc_multi_car),
     Entry(R.drawable.ic_hud, R.string.feat_hud, R.string.feat_desc_hud),
         Entry(R.drawable.ic_alert, R.string.feat_alerts, R.string.feat_desc_alerts),
@@ -474,7 +476,7 @@ class MainActivity : BaseActivity() {
         R.string.feat_skid_pad -> Category.PERFORMANCE
 
         R.string.feat_trip_review, R.string.feat_data_compare, R.string.feat_analytics,
-        R.string.feat_fuel_log, R.string.feat_data_logger,
+        R.string.feat_fuel_log, R.string.feat_trip_compare, R.string.feat_data_logger,
         R.string.feat_chart, R.string.feat_fuel, R.string.feat_score -> Category.TRIP_DATA
 
         R.string.feat_multi_car, R.string.feat_alerts, R.string.feat_maintenance,
@@ -504,6 +506,7 @@ class MainActivity : BaseActivity() {
             R.string.feat_data_compare -> CompareActivity::class.java
             R.string.feat_analytics -> AnalyticsDashboardActivity::class.java
             R.string.feat_fuel_log -> FuelLogActivity::class.java
+            R.string.feat_trip_compare -> TripCompareActivity::class.java
             R.string.feat_multi_car -> VehiclesActivity::class.java
             R.string.feat_hud -> HudActivity::class.java
             R.string.feat_alerts -> AlertsActivity::class.java

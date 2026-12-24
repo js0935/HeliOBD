@@ -28,6 +28,7 @@ import androidx.core.content.edit
 import androidx.core.content.FileProvider
 import com.heli.obd.MainActivity
 import com.heli.obd.R
+import com.heli.obd.analytics.TripAnalyzer
 import com.heli.obd.trip.FuelCalibration
 import com.heli.obd.trip.TripRecorder
 import java.text.SimpleDateFormat
@@ -552,6 +553,15 @@ class TripActivity : BaseActivity() {
                 )).append('\n')
         }
         append(getString(R.string.trip_samples)).append("：").append(trip.samples)
+        val stopInfo = runCatching {
+            val stops = TripAnalyzer.detectStops(recorder.loadSamples(trip.id))
+            if (stops.isEmpty()) null else stops.size to stops.sumOf { it.durationSec }
+        }.getOrNull()
+        if (stopInfo != null) {
+            append('\n').append(
+                getString(R.string.trip_stops, stopInfo.first, formatDuration(stopInfo.second))
+            )
+        }
     }
 
     private fun showChart(trip: TripRecorder.TripSummary) {

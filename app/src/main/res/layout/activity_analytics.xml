@@ -175,6 +175,19 @@
             android:text="@string/analytics_export"
             android:textColor="@color/primary"
             android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btn_export_report"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_card"
+            android:minWidth="0dp"
+            android:text="@string/analytics_export_report"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp" />
     </LinearLayout>
 
     <TextView

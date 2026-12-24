@@ -19,6 +19,7 @@ import com.heli.obd.BaseActivity
 import com.heli.obd.MainActivity
 import com.heli.obd.R
 import com.heli.obd.analytics.AnalyticsEngine
+import com.heli.obd.analytics.ReportEngine
 import com.heli.obd.trip.TripRecorder
 import com.heli.obd.vehicles.VehicleStore
 import kotlinx.coroutines.Dispatchers
@@ -62,6 +63,7 @@ class AnalyticsDashboardActivity : BaseActivity() {
     private lateinit var metricFuelBtn: Button
     private lateinit var vehicleBtn: Button
     private lateinit var exportBtn: Button
+    private lateinit var reportBtn: Button
 
     private val dayFormat = SimpleDateFormat("M/d", Locale.getDefault())
 
@@ -84,6 +86,7 @@ class AnalyticsDashboardActivity : BaseActivity() {
         customRangeBtn = findViewById(R.id.btn_range_custom)
         vehicleBtn = findViewById(R.id.btn_vehicle_filter)
         exportBtn = findViewById(R.id.btn_export)
+        reportBtn = findViewById(R.id.btn_export_report)
 
         findViewById<View>(R.id.btn_back).setOnClickListener { finish() }
 
@@ -105,6 +108,7 @@ class AnalyticsDashboardActivity : BaseActivity() {
         }
         vehicleBtn.setOnClickListener { cycleVehicle() }
         exportBtn.setOnClickListener { exportCsv() }
+        reportBtn.setOnClickListener { exportReport() }
 
         loadTrips()
     }
@@ -176,6 +180,31 @@ class AnalyticsDashboardActivity : BaseActivity() {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             startActivity(Intent.createChooser(intent, getString(R.string.analytics_export_chooser)))
+        }
+    }
+
+    private fun exportReport() {
+        val html = ReportEngine.buildHtml(
+            trips = lastFiltered,
+            title = getString(R.string.analytics_report_title),
+            generatedAtMs = System.currentTimeMillis(),
+        )
+        lifecycleScope.launch {
+            val file = withContext(Dispatchers.IO) {
+                val dir = File(filesDir, "export").apply { mkdirs() }
+                File(dir, "report_${System.currentTimeMillis()}.html").apply { writeText(html) }
+            }
+            val uri = FileProvider.getUriForFile(
+                this@AnalyticsDashboardActivity,
+                "${packageName}.fileprovider",
+                file,
+            )
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/html"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(intent, getString(R.string.analytics_report_chooser)))
         }
     }
 

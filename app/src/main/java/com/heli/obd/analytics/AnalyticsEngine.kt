@@ -61,6 +61,72 @@ object AnalyticsEngine {
         }
     }
 
+    /** 單一行程的實測/估算油耗（L/100km）；里程為 0 回傳 0 */
+    fun fuelPer100(trip: TripRecorder.TripSummary): Double =
+        if (trip.distanceKm > 0.0) trip.totalFuelL / trip.distanceKm * 100.0 else 0.0
+
+    /** 兩趟行程的指標比較（key 由 UI 對應字串資源） */
+    data class MetricDiff(val key: String, val a: Double, val b: Double) {
+        val diff: Double get() = b - a
+    }
+
+    /** 比較兩趟行程的主要指標（純函數） */
+    fun compare(a: TripRecorder.TripSummary, b: TripRecorder.TripSummary): List<MetricDiff> = listOf(
+        MetricDiff("distanceKm", a.distanceKm, b.distanceKm),
+        MetricDiff("durationSec", a.durationSec.toDouble(), b.durationSec.toDouble()),
+        MetricDiff("avgSpeedKmh", a.avgSpeedKmh, b.avgSpeedKmh),
+        MetricDiff("maxSpeed", a.maxSpeed.toDouble(), b.maxSpeed.toDouble()),
+        MetricDiff("avgRpm", a.avgRpm, b.avgRpm),
+        MetricDiff("maxRpm", a.maxRpm.toDouble(), b.maxRpm.toDouble()),
+        MetricDiff("avgCoolant", a.avgCoolant, b.avgCoolant),
+        MetricDiff("fuelL", a.totalFuelL, b.totalFuelL),
+        MetricDiff("fuelL100Km", fuelPer100(a), fuelPer100(b)),
+        MetricDiff("idleTimeSec", a.idleTimeSec.toDouble(), b.idleTimeSec.toDouble()),
+    )
+
+    /** 將樣本車速序列降採樣並以自身最大值正規化為 0..1，供疊圖比較（純函數） */
+    fun overlaySpeed(samples: List<TripRecorder.Sample>, points: Int = 60): List<Float> {
+        if (samples.isEmpty() || points <= 0) return emptyList()
+        val speeds = samples.map { it.speed.coerceAtLeast(0) }
+        val max = (speeds.maxOrNull() ?: 0).coerceAtLeast(1)
+        if (speeds.size <= points) return speeds.map { it.toFloat() / max }
+        val lastIndex = speeds.lastIndex
+        return (0 until points).map { i ->
+            val idx = if (points == 1) 0 else i * lastIndex / (points - 1)
+            speeds[idx].toFloat() / max
+        }
+    }
+
+    /** 月度彙總（UTC 年-月） */
+    data class MonthBucket(
+        val yearMonth: String,
+        val tripCount: Int,
+        val distanceKm: Double,
+        val fuelL: Double,
+        val avgFuelL100Km: Double,
+    )
+
+    /** 依 UTC 年月分組，回傳依時間升冪的月度彙總（純函數） */
+    fun monthlyBuckets(trips: List<TripRecorder.TripSummary>): List<MonthBucket> {
+        if (trips.isEmpty()) return emptyList()
+        val fmt = java.text.SimpleDateFormat("yyyy-MM", Locale.US).apply {
+            timeZone = java.util.TimeZone.getTimeZone("UTC")
+        }
+        return trips.groupBy { fmt.format(java.util.Date(it.startTime)) }
+            .toSortedMap()
+            .map { (ym, list) ->
+                val distance = list.sumOf { it.distanceKm }
+                val fuel = list.sumOf { it.totalFuelL }
+                MonthBucket(
+                    yearMonth = ym,
+                    tripCount = list.size,
+                    distanceKm = distance,
+                    fuelL = fuel,
+                    avgFuelL100Km = if (distance > 0.0) fuel / distance * 100.0 else 0.0,
+                )
+            }
+    }
+
     /** 匯出行程摘要為 CSV（純函數，供儀表板匯出與測試） */
     fun exportCsv(trips: List<TripRecorder.TripSummary>): String {
         val sb = StringBuilder()

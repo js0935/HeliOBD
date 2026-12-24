@@ -89,6 +89,37 @@ class LlmClientTest {
         assertEquals(true, ex.message!!.startsWith("回應不是有效 JSON"))
     }
 
+    // ===== parseSseChunk（串流） =====
+
+    @Test
+    fun `parseSseChunk 取出 content delta`() {
+        val line = """data: {"choices":[{"delta":{"content":"檢查火星塞"}}]}"""
+        assertEquals("檢查火星塞", LlmClient.parseSseChunk(line))
+    }
+
+    @Test
+    fun `parseSseChunk content 為空時取 reasoning_content`() {
+        val line = """data: {"choices":[{"delta":{"content":"","reasoning_content":"推理"}}]}"""
+        assertEquals("推理", LlmClient.parseSseChunk(line))
+    }
+
+    @Test
+    fun `parseSseChunk 忽略 DONE 與非資料行`() {
+        assertEquals(null, LlmClient.parseSseChunk("data: [DONE]"))
+        assertEquals(null, LlmClient.parseSseChunk(""))
+        assertEquals(null, LlmClient.parseSseChunk(": keep-alive"))
+        assertEquals(null, LlmClient.parseSseChunk("event: message"))
+        assertEquals(null, LlmClient.parseSseChunk("data: "))
+    }
+
+    @Test
+    fun `parseSseChunk 無效 JSON 或缺少 delta 回傳 null`() {
+        assertEquals(null, LlmClient.parseSseChunk("data: {not json"))
+        assertEquals(null, LlmClient.parseSseChunk("""data: {"choices":[]}"""))
+        assertEquals(null, LlmClient.parseSseChunk("""data: {"choices":[{}]}"""))
+        assertEquals(null, LlmClient.parseSseChunk("""data: {"choices":[{"delta":{"content":""}}]}"""))
+    }
+
     // ===== buildDiagnosisPrompt =====
 
     @Test

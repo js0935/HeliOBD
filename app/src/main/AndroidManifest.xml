@@ -77,6 +77,9 @@
             android:name=".ui.FuelLogActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.TripCompareActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.CompareActivity"
             android:exported="false" />
         <activity

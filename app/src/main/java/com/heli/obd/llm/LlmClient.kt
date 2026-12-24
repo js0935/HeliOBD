@@ -77,6 +77,88 @@ object LlmClient {
         }
     }
 
+    /**
+     * 串流版 chat completion：逐段回呼 onDelta，最後回傳完整回覆。
+     * 使用 OpenAI 相容 SSE（`data: {...}` 行，`[DONE]` 結束）。
+     */
+    fun chatStream(
+        config: Config,
+        systemPrompt: String,
+        userPrompt: String,
+        onDelta: (String) -> Unit,
+        timeoutMs: Int = 120_000,
+    ): String {
+        validateConfig(config)?.let { throw LlmException(it) }
+        val url = URL(config.baseUrl.trimEnd('/') + "/chat/completions")
+        val conn = url.openConnection() as HttpURLConnection
+        try {
+            conn.requestMethod = "POST"
+            conn.connectTimeout = timeoutMs
+            conn.readTimeout = timeoutMs
+            conn.doOutput = true
+            conn.setRequestProperty("Content-Type", "application/json")
+            conn.setRequestProperty("Accept", "text/event-stream")
+            conn.setRequestProperty("Authorization", "Bearer ${config.apiKey}")
+
+            val body = JSONObject()
+                .put("model", config.model)
+                .put(
+                    "messages", JSONArray()
+                        .put(JSONObject().put("role", "system").put("content", systemPrompt))
+                        .put(JSONObject().put("role", "user").put("content", userPrompt)),
+                )
+                .put("temperature", 0.3)
+                .put("stream", true)
+            conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                val raw = conn.errorStream?.bufferedReader(Charsets.UTF_8)
+                    ?.use { it.readText() }.orEmpty()
+                throw LlmException("HTTP $code: ${raw.take(300)}")
+            }
+            val sb = StringBuilder()
+            conn.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    val delta = parseSseChunk(line) ?: continue
+                    sb.append(delta)
+                    onDelta(delta)
+                }
+            }
+            if (sb.isEmpty()) throw LlmException("模型回傳空回應")
+            return sb.toString()
+        } catch (e: LlmException) {
+            throw e
+        } catch (e: Exception) {
+            throw LlmException(e.message ?: "網路連線失敗")
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    /**
+     * 解析單行 SSE 資料並取出 delta 文字（純函數，便於測試）。
+     * 非 `data:` 行、`[DONE]`、空內容或無法解析時回傳 null。
+     */
+    fun parseSseChunk(line: String): String? {
+        val trimmed = line.trim()
+        if (!trimmed.startsWith("data:")) return null
+        val payload = trimmed.removePrefix("data:").trim()
+        if (payload.isEmpty() || payload == "[DONE]") return null
+        return runCatching {
+            val json = JSONObject(payload)
+            val choices = json.optJSONArray("choices") ?: return null
+            if (choices.length() == 0) return null
+            val delta = choices.optJSONObject(0)?.optJSONObject("delta") ?: return null
+            val content = delta.optString("content", "")
+            if (content.isNotEmpty()) return content
+            val reasoning = delta.optString("reasoning_content", "")
+                .ifBlank { delta.optString("reasoning", "") }
+            reasoning.ifEmpty { null }
+        }.getOrNull()
+    }
+
     /** 驗證 API 設定；回傳錯誤訊息，設定有效時回傳 null（純函數，便於測試）。 */
     fun validateConfig(config: Config): String? {
         val base = config.baseUrl.trim()

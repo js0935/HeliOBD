@@ -102,6 +102,24 @@
     <string name="fuel_log_invalid">請輸入有效的里程與油量</string>
     <string name="fuel_log_recent">最近紀錄</string>
     <string name="fuel_log_row">%1$s · %2$d km · %3$s L · %4$s 元/L</string>
+    <string name="feat_trip_compare">行程比較</string>
+    <string name="feat_desc_trip_compare">兩趟行程指標與速度曲線比較</string>
+    <string name="trip_compare_title">行程比較</string>
+    <string name="trip_compare_a">行程 A：%1$s</string>
+    <string name="trip_compare_b">行程 B：%1$s</string>
+    <string name="trip_compare_a_short">行程 A</string>
+    <string name="trip_compare_b_short">行程 B</string>
+    <string name="trip_compare_metric">指標</string>
+    <string name="trip_compare_diff">差值 (B−A)</string>
+    <string name="trip_compare_need_two">需要至少兩趟行程才能比較</string>
+    <string name="trip_compare_chart_title">正規化速度曲線（A / B）</string>
+    <string name="trip_fuel_per_100">油耗 (L/100km)</string>
+    <string name="trip_stops">停留 %1$d 次（共 %2$s）</string>
+    <string name="analytics_export_report">匯出報告</string>
+    <string name="analytics_report_title">HeliOBD 行車報告</string>
+    <string name="analytics_report_chooser">分享行車報告</string>
+    <string name="llm_preset_button">快速填入範例</string>
+    <string name="llm_preset_title">選擇模型服務範例</string>
     <string name="feat_desc_multi_car">一台裝置管理多台愛車</string>
 
     <!-- 授權 -->

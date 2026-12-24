@@ -370,6 +370,18 @@
             android:textColor="@color/text_primary"
             android:textColorHint="@color/text_secondary"
             android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/btn_llm_preset"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card"
+            android:minWidth="0dp"
+            android:text="@string/llm_preset_button"
+            android:textColor="@color/primary"
+            android:textSize="13sp" />
     </LinearLayout>
 
     <LinearLayout

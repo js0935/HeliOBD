@@ -203,10 +203,13 @@ class AiDiagnoseActivity : BaseActivity() {
                                 "RPM=${data.rpm} 車速=${data.speed} 水溫=${data.coolant} 電壓=${data.voltage}"
                             }
                         } else null
-                        val reply = LlmClient.chat(
+                        val reply = LlmClient.chatStream(
                             config = config,
                             systemPrompt = LLM_SYSTEM_PROMPT,
                             userPrompt = LlmClient.buildDiagnosisPrompt(codes, symptomNames, liveSummary),
+                            onDelta = { delta ->
+                                runOnUiThread { loading.append(delta) }
+                            },
                         )
                         LlmCache.put(this@AiDiagnoseActivity, key, reply)
                         reply to false

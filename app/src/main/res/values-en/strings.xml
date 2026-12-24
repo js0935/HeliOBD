@@ -104,6 +104,24 @@
     <string name="fuel_log_invalid">Enter a valid odometer and liters</string>
     <string name="fuel_log_recent">Recent records</string>
     <string name="fuel_log_row">%1$s · %2$d km · %3$s L · %4$s per L</string>
+    <string name="feat_trip_compare">Trip Compare</string>
+    <string name="feat_desc_trip_compare">Compare metrics and speed curves of two trips</string>
+    <string name="trip_compare_title">Trip Compare</string>
+    <string name="trip_compare_a">Trip A: %1$s</string>
+    <string name="trip_compare_b">Trip B: %1$s</string>
+    <string name="trip_compare_a_short">Trip A</string>
+    <string name="trip_compare_b_short">Trip B</string>
+    <string name="trip_compare_metric">Metric</string>
+    <string name="trip_compare_diff">Diff (B−A)</string>
+    <string name="trip_compare_need_two">Need at least two trips to compare</string>
+    <string name="trip_compare_chart_title">Normalized speed curves (A / B)</string>
+    <string name="trip_fuel_per_100">Fuel (L/100km)</string>
+    <string name="trip_stops">Stops: %1$d (total %2$s)</string>
+    <string name="analytics_export_report">Export report</string>
+    <string name="analytics_report_title">HeliOBD Trip Report</string>
+    <string name="analytics_report_chooser">Share trip report</string>
+    <string name="llm_preset_button">Quick-fill preset</string>
+    <string name="llm_preset_title">Choose model service preset</string>
     <string name="feat_desc_multi_car">Manage multiple bikes on one device</string>
 
     <!-- License -->

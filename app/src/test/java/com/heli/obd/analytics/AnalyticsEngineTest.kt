@@ -4,6 +4,7 @@ import com.heli.obd.trip.TripRecorder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 class AnalyticsEngineTest {
 
@@ -222,6 +223,79 @@ class AnalyticsEngineTest {
             vehicleId = 11L, fromMs = 101 * day, toMs = 102 * day,
         )
         assertEquals(listOf(t2), result)
+    }
+
+    // ===== 比較 / 疊圖 / 月度彙總 =====
+
+    @Test
+    fun `compare 回傳十項指標與 B 減 A 差值`() {
+        val a = trip(id = 1, durationSec = 3600, distanceKm = 10.0, maxSpeed = 100,
+            estFuelL = 1.0, idleTimeSec = 600)
+        val b = trip(id = 2, durationSec = 1800, distanceKm = 20.0, maxSpeed = 120,
+            estFuelL = 4.0, idleTimeSec = 300)
+        val rows = AnalyticsEngine.compare(a, b)
+        assertEquals(10, rows.size)
+        val map = rows.associateBy { it.key }
+        assertEquals(10.0, map["distanceKm"]!!.diff, 1e-9)
+        assertEquals(-1800.0, map["durationSec"]!!.diff, 1e-9)
+        assertEquals(20.0, map["maxSpeed"]!!.diff, 1e-9)
+        // a: 1/10*100 = 10; b: 4/20*100 = 20
+        assertEquals(10.0, map["fuelL100Km"]!!.a, 1e-9)
+        assertEquals(20.0, map["fuelL100Km"]!!.b, 1e-9)
+        assertEquals(-300.0, map["idleTimeSec"]!!.diff, 1e-9)
+    }
+
+    @Test
+    fun `fuelPer100 里程為 0 回傳 0`() {
+        assertEquals(0.0, AnalyticsEngine.fuelPer100(trip(distanceKm = 0.0, estFuelL = 1.0)), 1e-9)
+        assertEquals(10.0, AnalyticsEngine.fuelPer100(trip(distanceKm = 10.0, estFuelL = 1.0)), 1e-9)
+    }
+
+    @Test
+    fun `overlaySpeed 以自身最大值正規化`() {
+        val samples = listOf(
+            com.heli.obd.trip.TripRecorder.Sample(0, 0, 0, 80, 0.0, 0.0),
+            com.heli.obd.trip.TripRecorder.Sample(1000, 0, 50, 80, 0.0, 0.0),
+            com.heli.obd.trip.TripRecorder.Sample(2000, 0, 100, 80, 0.0, 0.0),
+        )
+        assertEquals(listOf(0f, 0.5f, 1f), AnalyticsEngine.overlaySpeed(samples, points = 3))
+        assertEquals(listOf(0f, 1f), AnalyticsEngine.overlaySpeed(samples, points = 2))
+        assertTrue(AnalyticsEngine.overlaySpeed(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun `overlaySpeed 空樣本或非正點數回傳空清單`() {
+        assertTrue(AnalyticsEngine.overlaySpeed(emptyList(), 10).isEmpty())
+        val samples = listOf(com.heli.obd.trip.TripRecorder.Sample(0, 0, 10, 80, 0.0, 0.0))
+        assertTrue(AnalyticsEngine.overlaySpeed(samples, 0).isEmpty())
+    }
+
+    @Test
+    fun `monthlyBuckets 依 UTC 年月分組彙總`() {
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply {
+            timeZone = java.util.TimeZone.getTimeZone("UTC")
+        }
+        fun ts(s: String): Long = fmt.parse(s)!!.time
+        val trips = listOf(
+            trip(id = 1, start = ts("2026-01-15T10:00:00"), distanceKm = 10.0, estFuelL = 1.0),
+            trip(id = 2, start = ts("2026-01-20T10:00:00"), distanceKm = 20.0, estFuelL = 2.0),
+            trip(id = 3, start = ts("2026-02-03T10:00:00"), distanceKm = 5.0, estFuelL = 1.0),
+        )
+        val months = AnalyticsEngine.monthlyBuckets(trips)
+        assertEquals(2, months.size)
+        assertEquals("2026-01", months[0].yearMonth)
+        assertEquals(2, months[0].tripCount)
+        assertEquals(30.0, months[0].distanceKm, 1e-9)
+        assertEquals(3.0, months[0].fuelL, 1e-9)
+        assertEquals(10.0, months[0].avgFuelL100Km, 1e-9)
+        assertEquals("2026-02", months[1].yearMonth)
+        assertEquals(1, months[1].tripCount)
+        assertEquals(20.0, months[1].avgFuelL100Km, 1e-9)
+    }
+
+    @Test
+    fun `monthlyBuckets 空清單回傳空`() {
+        assertTrue(AnalyticsEngine.monthlyBuckets(emptyList()).isEmpty())
     }
 
     // ===== CSV 匯出 =====

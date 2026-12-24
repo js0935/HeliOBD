@@ -26,6 +26,16 @@ object LlmStore {
     const val DEFAULT_BASE_URL = "https://integrate.api.nvidia.com/v1"
     const val DEFAULT_MODEL = "nvidia/nemotron-3-ultra-550b-a55b"
 
+    /** 模型服務預設範例（設定頁「快速填入」使用） */
+    data class Preset(val label: String, val baseUrl: String, val model: String)
+
+    val PRESETS = listOf(
+        Preset("NVIDIA NIM", DEFAULT_BASE_URL, DEFAULT_MODEL),
+        Preset("Ollama (LAN)", "http://192.168.1.100:11434/v1", "llama3.1"),
+        Preset("LM Studio (LAN)", "http://192.168.1.100:1234/v1", "local-model"),
+        Preset("Groq", "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
+    )
+
     private fun prefs(context: Context): android.content.SharedPreferences =
         context.getSharedPreferences(ObdManager.PREFS, Context.MODE_PRIVATE)
 

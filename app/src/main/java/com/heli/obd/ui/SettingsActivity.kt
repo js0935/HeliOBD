@@ -113,6 +113,7 @@ class SettingsActivity : BaseActivity(), ObdManager.Listener {
         llmBaseUrlField.setText(llm.baseUrl)
         llmApiKeyField.setText(llm.apiKey)
         llmModelField.setText(llm.model)
+        findViewById<Button>(R.id.btn_llm_preset).setOnClickListener { pickLlmPreset() }
 
         connectBtn.setOnClickListener { ensurePermissionAndConnect() }
         disconnectBtn.setOnClickListener {
@@ -506,6 +507,20 @@ class SettingsActivity : BaseActivity(), ObdManager.Listener {
                 disconnectBtn.visibility = View.GONE
             }
         }
+    }
+
+    private fun pickLlmPreset() {
+        val presets = LlmStore.PRESETS
+        val labels = presets.map { it.label }.toTypedArray()
+        AlertDialog.Builder(this, R.style.Theme_HeliOBD_Dialog)
+            .setTitle(R.string.llm_preset_title)
+            .setItems(labels) { _, which ->
+                val preset = presets[which]
+                llmBaseUrlField.setText(preset.baseUrl)
+                llmModelField.setText(preset.model)
+            }
+            .setNegativeButton(R.string.common_cancel, null)
+            .show()
     }
 
     private fun save() {
