@@ -12,6 +12,7 @@ import android.location.Location
 import android.location.LocationManager
 import androidx.core.content.ContextCompat
 import com.heli.obd.elm.ObdManager
+import com.heli.obd.vehicles.VehicleStore
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -44,6 +45,8 @@ class TripRecorder(private val context: Context, private val obd: ObdManager) {
         val litersStatic: Double = 0.0,
         val avgFuelRateLh: Double = 0.0,
         val idleTimeSec: Int = 0,
+        /** 錄製時所選車輛 ID（無則 null，舊行程相容） */
+        val vehicleId: Long? = null,
     ) {
         /** 總耗油量：優先使用 fuelRate 實測累計，否則退回速度查表估算 */
         val totalFuelL: Double
@@ -90,6 +93,7 @@ class TripRecorder(private val context: Context, private val obd: ObdManager) {
     private var fuelRateSum = 0.0
     private var fuelRateCount = 0
     private var idleTimeSec = 0
+    private var vehicleId: Long? = null
 
     private val samples = ArrayDeque<Sample>()
     private var listener: ObdManager.Listener? = null
@@ -132,6 +136,7 @@ class TripRecorder(private val context: Context, private val obd: ObdManager) {
             litersStatic = litersStatic,
             avgFuelRateLh = if (fuelRateCount > 0) fuelRateSum / fuelRateCount else 0.0,
             idleTimeSec = idleTimeSec,
+            vehicleId = vehicleId,
         )
     }
 
@@ -156,6 +161,7 @@ class TripRecorder(private val context: Context, private val obd: ObdManager) {
         fuelRateSum = 0.0
         fuelRateCount = 0
         idleTimeSec = 0
+        vehicleId = VehicleStore(context).currentId()
         samples.clear()
         lastLocation = null
         startGps()
@@ -264,6 +270,7 @@ class TripRecorder(private val context: Context, private val obd: ObdManager) {
             litersStatic = litersStatic,
             avgFuelRateLh = if (fuelRateCount > 0) fuelRateSum / fuelRateCount else 0.0,
             idleTimeSec = idleTimeSec,
+            vehicleId = vehicleId,
         )
         save(summary)
         return summary
@@ -401,6 +408,7 @@ class TripRecorder(private val context: Context, private val obd: ObdManager) {
             put("litersStatic", s.litersStatic)
             put("avgFuelRateLh", s.avgFuelRateLh)
             put("idleTimeSec", s.idleTimeSec)
+            s.vehicleId?.let { put("vehicleId", it) }
             put("samplesArr", JSONArray(downsample(samples).map { encodeSample(it) }))
         }
 
@@ -446,6 +454,11 @@ class TripRecorder(private val context: Context, private val obd: ObdManager) {
                 litersStatic = j.optDouble("litersStatic", 0.0),
                 avgFuelRateLh = j.optDouble("avgFuelRateLh", 0.0),
                 idleTimeSec = j.optInt("idleTimeSec", 0),
+                vehicleId = if (j.has("vehicleId") && !j.isNull("vehicleId")) {
+                    j.getLong("vehicleId")
+                } else {
+                    null
+                },
             )
         }
 

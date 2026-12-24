@@ -63,20 +63,32 @@ object FuelCalibration {
     /** 完成校正；estFuelL 為校正區間內 App 估算總油量（可為 0）。輸入無效回傳 null。 */
     fun finish(context: Context, endOdoKm: Float, fuelL: Float, estFuelL: Double): Result? {
         val startOdo = startOdo(context) ?: return null
-        val distanceKm = (endOdoKm - startOdo).toDouble()
+        val result = compute(startOdo, endOdoKm, fuelL, estFuelL, factor(context)) ?: return null
+        prefs(context).edit {
+            remove(KEY_START_ODO)
+            remove(KEY_START_TIME)
+            putFloat(KEY_FACTOR, result.factor)
+            putFloat(KEY_LAST_ACTUAL, result.actualL100.toFloat())
+        }
+        return result
+    }
+
+    /** 純函數：依起訖里程、加油量與估算油量計算校正結果（無效輸入回傳 null） */
+    fun compute(
+        startOdoKm: Float,
+        endOdoKm: Float,
+        fuelL: Float,
+        estFuelL: Double,
+        currentFactor: Float,
+    ): Result? {
+        val distanceKm = (endOdoKm - startOdoKm).toDouble()
         if (distanceKm <= 0.0 || fuelL <= 0f) return null
         val actualL100 = fuelL / distanceKm * 100.0
         val estL100 = if (estFuelL > 0.0) estFuelL / distanceKm * 100.0 else 0.0
         val newFactor = if (estL100 > 0.0) {
             (actualL100 / estL100).toFloat().coerceIn(0.2f, 5.0f)
         } else {
-            factor(context)
-        }
-        prefs(context).edit {
-            remove(KEY_START_ODO)
-            remove(KEY_START_TIME)
-            putFloat(KEY_FACTOR, newFactor)
-            putFloat(KEY_LAST_ACTUAL, actualL100.toFloat())
+            currentFactor
         }
         return Result(distanceKm, fuelL.toDouble(), actualL100, estL100, newFactor)
     }

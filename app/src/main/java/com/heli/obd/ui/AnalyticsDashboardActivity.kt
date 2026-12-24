@@ -5,20 +5,25 @@
  */
 package com.heli.obd.ui
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.heli.obd.BaseActivity
 import com.heli.obd.MainActivity
 import com.heli.obd.R
 import com.heli.obd.analytics.AnalyticsEngine
 import com.heli.obd.trip.TripRecorder
+import com.heli.obd.vehicles.VehicleStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -36,6 +41,9 @@ class AnalyticsDashboardActivity : BaseActivity() {
     }
 
     private var allTrips: List<TripRecorder.TripSummary> = emptyList()
+    private var vehicles: List<VehicleStore.Vehicle> = emptyList()
+    private var vehicleIndex: Int = 0 // 0 = 全部車輛
+    private var lastFiltered: List<TripRecorder.TripSummary> = emptyList()
     private var rangeDays: Int = 0
     private var metric: ChartMetric = ChartMetric.DISTANCE
 
@@ -46,6 +54,8 @@ class AnalyticsDashboardActivity : BaseActivity() {
     private lateinit var rangeButtons: Map<Int, Button>
     private lateinit var metricDistanceBtn: Button
     private lateinit var metricFuelBtn: Button
+    private lateinit var vehicleBtn: Button
+    private lateinit var exportBtn: Button
 
     private val dayFormat = SimpleDateFormat("M/d", Locale.getDefault())
 
@@ -65,6 +75,8 @@ class AnalyticsDashboardActivity : BaseActivity() {
         )
         metricDistanceBtn = findViewById(R.id.btn_metric_distance)
         metricFuelBtn = findViewById(R.id.btn_metric_fuel)
+        vehicleBtn = findViewById(R.id.btn_vehicle_filter)
+        exportBtn = findViewById(R.id.btn_export)
 
         findViewById<View>(R.id.btn_back).setOnClickListener { finish() }
 
@@ -82,21 +94,66 @@ class AnalyticsDashboardActivity : BaseActivity() {
             metric = ChartMetric.FUEL
             render()
         }
+        vehicleBtn.setOnClickListener { cycleVehicle() }
+        exportBtn.setOnClickListener { exportCsv() }
 
         loadTrips()
     }
 
     private fun loadTrips() {
         lifecycleScope.launch {
-            allTrips = withContext(Dispatchers.IO) { recorder.loadTrips() }
+            val (trips, vehicleList) = withContext(Dispatchers.IO) {
+                recorder.loadTrips() to VehicleStore(this@AnalyticsDashboardActivity).load()
+            }
+            allTrips = trips
+            vehicles = vehicleList
+            if (vehicleIndex > vehicles.size) vehicleIndex = 0
             render()
+        }
+    }
+
+    private fun cycleVehicle() {
+        if (vehicles.isEmpty()) {
+            Toast.makeText(this, R.string.analytics_vehicle_none, Toast.LENGTH_SHORT).show()
+            return
+        }
+        vehicleIndex = (vehicleIndex + 1) % (vehicles.size + 1)
+        render()
+    }
+
+    private fun exportCsv() {
+        val csv = AnalyticsEngine.exportCsv(lastFiltered)
+        lifecycleScope.launch {
+            val file = withContext(Dispatchers.IO) {
+                val dir = File(filesDir, "export").apply { mkdirs() }
+                File(dir, "analytics_${System.currentTimeMillis()}.csv").apply { writeText(csv) }
+            }
+            val uri = FileProvider.getUriForFile(
+                this@AnalyticsDashboardActivity,
+                "${packageName}.fileprovider",
+                file,
+            )
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/csv"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(intent, getString(R.string.analytics_export_chooser)))
         }
     }
 
     private fun render() {
         val now = System.currentTimeMillis()
-        val filtered = AnalyticsEngine.filter(allTrips, rangeDays, now)
+        val selectedVehicle = vehicles.getOrNull(vehicleIndex - 1)
+        val filtered = AnalyticsEngine.filter(allTrips, rangeDays, now, selectedVehicle?.id)
+        lastFiltered = filtered
         val kpi = AnalyticsEngine.kpi(filtered)
+
+        vehicleBtn.text = if (selectedVehicle == null) {
+            getString(R.string.analytics_vehicle_all)
+        } else {
+            getString(R.string.analytics_vehicle_item, selectedVehicle.name)
+        }
 
         summaryText.text = resources.getQuantityString(
             R.plurals.analytics_summary, filtered.size, filtered.size

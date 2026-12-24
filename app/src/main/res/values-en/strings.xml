@@ -79,6 +79,11 @@
     </plurals>
     <string name="analytics_chart_unit_distance">Distance (km)</string>
     <string name="analytics_chart_unit_fuel">Fuel (L)</string>
+    <string name="analytics_vehicle_all">Vehicle: All</string>
+    <string name="analytics_vehicle_item">Vehicle: %1$s</string>
+    <string name="analytics_vehicle_none">No vehicle data yet</string>
+    <string name="analytics_export">Export CSV</string>
+    <string name="analytics_export_chooser">Share analytics data</string>
     <string name="feat_desc_multi_car">Manage multiple bikes on one device</string>
 
     <!-- License -->
@@ -189,6 +194,7 @@
     <string name="llm_share_header">HeliOBD AI diagnosis result</string>
     <string name="llm_auth_failed_hint">The API key may be invalid or expired. Update it in Settings → AI Service.</string>
     <string name="llm_analyze_failed_auth">AI analysis failed: %1$s\n%2$s</string>
+    <string name="llm_analyze_btn_cached">Deep AI Analysis · Cached</string>
     <!-- Trip review -->
     <string name="trip_record_start">Start Recording</string>
     <string name="trip_record_stop">Stop Recording</string>

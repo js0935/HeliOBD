@@ -17,6 +17,7 @@ class AnalyticsEngineTest {
         litersDynamic: Double = 0.0,
         litersStatic: Double = 0.0,
         idleTimeSec: Int = 0,
+        vehicleId: Long? = null,
     ) = TripRecorder.TripSummary(
         id = id,
         startTime = start,
@@ -35,6 +36,7 @@ class AnalyticsEngineTest {
         litersStatic = litersStatic,
         avgFuelRateLh = 0.0,
         idleTimeSec = idleTimeSec,
+        vehicleId = vehicleId,
     )
 
     // ===== 篩選 =====
@@ -164,5 +166,56 @@ class AnalyticsEngineTest {
         assertEquals("1:00:00", AnalyticsEngine.formatDuration(3600))
         assertEquals("1:01:01", AnalyticsEngine.formatDuration(3661))
         assertEquals("0:00", AnalyticsEngine.formatDuration(-10))
+    }
+
+    // ===== 車輛篩選 =====
+
+    @Test
+    fun `filter 依 vehicleId 篩選行程`() {
+        val now = 100 * AnalyticsEngine.DAY_MS
+        val v1 = trip(id = 1, start = now - AnalyticsEngine.DAY_MS, vehicleId = 11L)
+        val v2 = trip(id = 2, start = now - AnalyticsEngine.DAY_MS, vehicleId = 22L)
+        val noVehicle = trip(id = 3, start = now - AnalyticsEngine.DAY_MS, vehicleId = null)
+        val all = listOf(v1, v2, noVehicle)
+        assertEquals(listOf(v1), AnalyticsEngine.filter(all, 0, now, vehicleId = 11L))
+        assertEquals(listOf(v2), AnalyticsEngine.filter(all, 0, now, vehicleId = 22L))
+        assertEquals(all, AnalyticsEngine.filter(all, 0, now, vehicleId = null))
+        assertEquals(emptyList<TripRecorder.TripSummary>(), AnalyticsEngine.filter(all, 0, now, vehicleId = 99L))
+    }
+
+    @Test
+    fun `filter 同時套用時間範圍與車輛篩選`() {
+        val now = 100 * AnalyticsEngine.DAY_MS
+        val recentV1 = trip(id = 1, start = now - AnalyticsEngine.DAY_MS, vehicleId = 11L)
+        val oldV1 = trip(id = 2, start = now - 30 * AnalyticsEngine.DAY_MS, vehicleId = 11L)
+        val recentV2 = trip(id = 3, start = now - AnalyticsEngine.DAY_MS, vehicleId = 22L)
+        val result = AnalyticsEngine.filter(listOf(recentV1, oldV1, recentV2), 7, now, vehicleId = 11L)
+        assertEquals(listOf(recentV1), result)
+    }
+
+    // ===== CSV 匯出 =====
+
+    @Test
+    fun `exportCsv 輸出標頭與資料列`() {
+        val t = trip(
+            id = 5, start = 1000, durationSec = 60, distanceKm = 10.0,
+            maxSpeed = 90, estFuelL = 1.0, idleTimeSec = 5, vehicleId = 7L,
+        )
+        val csv = AnalyticsEngine.exportCsv(listOf(t))
+        val lines = csv.trim().split("\n")
+        assertEquals(
+            "id,startTime,durationSec,distanceKm,maxSpeed,avgSpeedKmh,maxRpm,avgRpm," +
+                "avgCoolant,totalFuelL,avgFuelL100Km,idleTimeSec,vehicleId",
+            lines[0],
+        )
+        assertEquals("5,1000,60,10.000,90,40.000,5000,2500.000,85.000,1.000,10.000,5,7", lines[1])
+    }
+
+    @Test
+    fun `exportCsv 空清單僅輸出標頭且距離為 0 時油耗為 0`() {
+        assertEquals(1, AnalyticsEngine.exportCsv(emptyList()).trim().split("\n").size)
+        val t = trip(distanceKm = 0.0, estFuelL = 1.0, vehicleId = null)
+        val row = AnalyticsEngine.exportCsv(listOf(t)).trim().split("\n")[1]
+        assertTrue(row.endsWith(",0.000,0,"))
     }
 }

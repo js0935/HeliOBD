@@ -39,16 +39,48 @@ object AnalyticsEngine {
         val tripCount: Int,
     )
 
-    /** 依時間範圍篩選行程；rangeDays <= 0 表示全部 */
+    /** 依時間範圍與車輛篩選行程；rangeDays <= 0 表示全部、vehicleId == null 表示全部車輛 */
     fun filter(
         trips: List<TripRecorder.TripSummary>,
         rangeDays: Int,
         nowMs: Long,
+        vehicleId: Long? = null,
     ): List<TripRecorder.TripSummary> {
-        if (rangeDays <= 0) return trips
-        val cutoff = nowMs - rangeDays * DAY_MS
-        return trips.filter { it.startTime >= cutoff }
+        val cutoff = if (rangeDays > 0) nowMs - rangeDays * DAY_MS else Long.MIN_VALUE
+        return trips.filter { trip ->
+            trip.startTime >= cutoff && (vehicleId == null || trip.vehicleId == vehicleId)
+        }
     }
+
+    /** 匯出行程摘要為 CSV（純函數，供儀表板匯出與測試） */
+    fun exportCsv(trips: List<TripRecorder.TripSummary>): String {
+        val sb = StringBuilder()
+        sb.append(
+            "id,startTime,durationSec,distanceKm,maxSpeed,avgSpeedKmh,maxRpm,avgRpm," +
+                "avgCoolant,totalFuelL,avgFuelL100Km,idleTimeSec,vehicleId\n"
+        )
+        trips.forEach { t ->
+            val fuel100 = if (t.distanceKm > 0.0) t.totalFuelL / t.distanceKm * 100.0 else 0.0
+            sb.append(t.id).append(',')
+                .append(t.startTime).append(',')
+                .append(t.durationSec).append(',')
+                .append(fmt(t.distanceKm)).append(',')
+                .append(t.maxSpeed).append(',')
+                .append(fmt(t.avgSpeedKmh)).append(',')
+                .append(t.maxRpm).append(',')
+                .append(fmt(t.avgRpm)).append(',')
+                .append(fmt(t.avgCoolant)).append(',')
+                .append(fmt(t.totalFuelL)).append(',')
+                .append(fmt(fuel100)).append(',')
+                .append(t.idleTimeSec).append(',')
+                .append(t.vehicleId?.toString().orEmpty())
+                .append('\n')
+        }
+        return sb.toString()
+    }
+
+    private fun fmt(value: Double): String =
+        String.format(Locale.US, "%.3f", value)
 
     /** 彙總關鍵指標；無行程時回傳全 0 的 KPI */
     fun kpi(trips: List<TripRecorder.TripSummary>): Kpi {

@@ -36,15 +36,10 @@ class MaintenanceStore(context: Context) {
         get() = prefs.getInt(KEY_CURRENT_KM, 0)
         set(value) = prefs.edit { putInt(KEY_CURRENT_KM, value) }
 
-    fun remainingKm(): Int? {
-        if (lastServiceKm <= 0) return null
-        return (serviceIntervalKm - (currentKm - lastServiceKm)).coerceAtLeast(0)
-    }
+    fun remainingKm(): Int? = remainingKm(lastServiceKm, currentKm, serviceIntervalKm)
 
-    fun daysSinceService(): Long {
-        val elapsed = System.currentTimeMillis() - lastServiceDateMs
-        return (elapsed / 86_400_000L).coerceAtLeast(0L)
-    }
+    fun daysSinceService(): Long =
+        daysSinceService(lastServiceDateMs, System.currentTimeMillis())
 
     fun remainingDays(): Long =
         (serviceIntervalDays - daysSinceService()).coerceAtLeast(0L)
@@ -61,5 +56,17 @@ class MaintenanceStore(context: Context) {
         private const val KEY_INTERVAL_KM = "interval_km"
         private const val KEY_INTERVAL_DAYS = "interval_days"
         private const val KEY_CURRENT_KM = "current_km"
+
+        /** 純函數：剩餘保養里程（未設定保養里程回傳 null，最低 0） */
+        fun remainingKm(lastServiceKm: Int, currentKm: Int, intervalKm: Int): Int? {
+            if (lastServiceKm <= 0) return null
+            return (intervalKm - (currentKm - lastServiceKm)).coerceAtLeast(0)
+        }
+
+        /** 純函數：距上次保養天數（最低 0） */
+        fun daysSinceService(lastServiceDateMs: Long, nowMs: Long): Long {
+            val elapsed = nowMs - lastServiceDateMs
+            return (elapsed / 86_400_000L).coerceAtLeast(0L)
+        }
     }
 }

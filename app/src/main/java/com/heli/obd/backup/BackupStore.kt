@@ -16,6 +16,7 @@ import java.io.File
  * 打包為單一 JSON 字串，可匯出至雲端（Google Drive 等）或本地儲存。
  *
  * v2 起納入目錄型資料（trips / datalog / charts），避免還原後行程與錄製資料遺失。
+ * JSON 組裝與解析抽為純函數（buildBackupJson / parseBackup），可單元測試。
  */
 object BackupStore {
 
@@ -48,45 +49,41 @@ object BackupStore {
         "charts",
     )
 
+    /** 解析後的備份內容（純資料） */
+    data class ParsedBackup(
+        val prefs: Map<String, Map<String, Any>>,
+        val files: Map<String, String>,
+        val dirs: Map<String, Map<String, String>>,
+    )
+
     /** 產生備份 JSON 字串。 */
     fun export(context: Context): String {
-        val root = JSONObject()
-        root.put("version", VERSION)
-        root.put("exportedAt", System.currentTimeMillis())
-
-        val prefs = JSONObject()
+        val prefs = mutableMapOf<String, Map<String, Any?>>()
         PREFS_NAMES.forEach { name ->
             val all = context.getSharedPreferences(name, Context.MODE_PRIVATE).all
-            if (all.isNotEmpty()) {
-                val entries = JSONObject()
-                all.forEach { (k, v) -> entries.put(k, encodeValue(v)) }
-                prefs.put(name, entries)
-            }
+            if (all.isNotEmpty()) prefs[name] = all
         }
-        root.put("prefs", prefs)
 
-        val files = JSONObject()
+        val files = mutableMapOf<String, String>()
         FILE_NAMES.forEach { name ->
             val f = File(context.filesDir, name)
             if (f.exists()) {
-                files.put(name, runCatching { f.readText() }.getOrNull().orEmpty())
+                files[name] = runCatching { f.readText() }.getOrNull().orEmpty()
             }
         }
-        root.put("files", files)
 
-        val dirs = JSONObject()
+        val dirs = mutableMapOf<String, Map<String, String>>()
         DIR_NAMES.forEach { dirName ->
             val dir = File(context.filesDir, dirName)
             if (dir.isDirectory) {
-                val entries = JSONObject()
+                val entries = mutableMapOf<String, String>()
                 dir.listFiles()?.filter { it.isFile }?.forEach { f ->
-                    runCatching { entries.put(f.name, f.readText()) }
+                    runCatching { entries[f.name] = f.readText() }
                 }
-                if (entries.length() > 0) dirs.put(dirName, entries)
+                if (entries.isNotEmpty()) dirs[dirName] = entries
             }
         }
-        root.put("dirs", dirs)
-        return root.toString()
+        return buildBackupJson(prefs, files, dirs, System.currentTimeMillis())
     }
 
     /**
@@ -94,59 +91,122 @@ object BackupStore {
      * JSON 格式錯誤或備份版本高於目前支援版本時回傳 -1。
      */
     fun import(context: Context, json: String): Int {
-        val root = runCatching { JSONObject(json) }.getOrNull() ?: return -1
-        if (root.optInt("version", 1) > VERSION) return -1
+        val parsed = parseBackup(json) ?: return -1
         var restored = 0
 
-        root.optJSONObject("prefs")?.let { prefs ->
-            prefs.keys().forEach { name ->
-                val entries = prefs.optJSONObject(name) ?: return@forEach
-                context.getSharedPreferences(name, Context.MODE_PRIVATE).edit {
-                    entries.keys().forEach { key ->
-                        decodeValue(entries.optJSONObject(key))?.let { (type, value) ->
-                            when (type) {
-                                "string" -> putString(key, value as String)
-                                "boolean" -> putBoolean(key, value as Boolean)
-                                "int" -> putInt(key, (value as Number).toInt())
-                                "long" -> putLong(key, (value as Number).toLong())
-                                "float" -> putFloat(key, (value as Number).toFloat())
-                                "stringset" -> putStringSet(key, (value as? List<*>)?.map { it.toString() }?.toSet())
-                            }
-                            restored++
-                        }
+        parsed.prefs.forEach { (name, entries) ->
+            context.getSharedPreferences(name, Context.MODE_PRIVATE).edit {
+                entries.forEach { (key, value) ->
+                    when (value) {
+                        is String -> putString(key, value)
+                        is Boolean -> putBoolean(key, value)
+                        is Int -> putInt(key, value)
+                        is Long -> putLong(key, value)
+                        is Float -> putFloat(key, value)
+                        is List<*> -> putStringSet(key, value.map { it.toString() }.toSet())
+                        else -> return@forEach
                     }
+                    restored++
                 }
             }
         }
 
-        root.optJSONObject("files")?.let { files ->
-            files.keys().forEach { name ->
-                if (name in FILE_NAMES) {
-                    val content = files.optString(name)
-                    runCatching { File(context.filesDir, name).writeText(content) }.onSuccess {
-                        restored++
-                    }
+        parsed.files.forEach { (name, content) ->
+            if (name in FILE_NAMES) {
+                runCatching { File(context.filesDir, name).writeText(content) }.onSuccess {
+                    restored++
                 }
             }
         }
 
-        root.optJSONObject("dirs")?.let { dirs ->
-            dirs.keys().forEach { dirName ->
-                if (dirName !in DIR_NAMES) return@forEach
-                val entries = dirs.optJSONObject(dirName) ?: return@forEach
-                val dir = File(context.filesDir, dirName).apply { mkdirs() }
-                entries.keys().forEach { fileName ->
-                    if (fileName.contains('/') || fileName.contains('\\') || fileName.contains("..")) {
-                        return@forEach
-                    }
-                    val content = entries.optString(fileName)
-                    runCatching { File(dir, fileName).writeText(content) }.onSuccess {
-                        restored++
-                    }
+        parsed.dirs.forEach { (dirName, entries) ->
+            if (dirName !in DIR_NAMES) return@forEach
+            val dir = File(context.filesDir, dirName).apply { mkdirs() }
+            entries.forEach { (fileName, content) ->
+                if (fileName.contains('/') || fileName.contains('\\') || fileName.contains("..")) {
+                    return@forEach
+                }
+                runCatching { File(dir, fileName).writeText(content) }.onSuccess {
+                    restored++
                 }
             }
         }
         return restored
+    }
+
+    /** 純函數：組裝備份 JSON（供匯出與單元測試使用） */
+    internal fun buildBackupJson(
+        prefs: Map<String, Map<String, Any?>>,
+        files: Map<String, String>,
+        dirs: Map<String, Map<String, String>>,
+        exportedAt: Long,
+    ): String {
+        val root = JSONObject()
+        root.put("version", VERSION)
+        root.put("exportedAt", exportedAt)
+
+        val prefsJson = JSONObject()
+        prefs.forEach { (name, entries) ->
+            if (entries.isNotEmpty()) {
+                val e = JSONObject()
+                entries.forEach { (k, v) -> e.put(k, encodeValue(v)) }
+                prefsJson.put(name, e)
+            }
+        }
+        root.put("prefs", prefsJson)
+
+        val filesJson = JSONObject()
+        files.forEach { (name, content) -> filesJson.put(name, content) }
+        root.put("files", filesJson)
+
+        val dirsJson = JSONObject()
+        dirs.forEach { (dirName, entries) ->
+            if (entries.isNotEmpty()) {
+                val e = JSONObject()
+                entries.forEach { (fileName, content) -> e.put(fileName, content) }
+                dirsJson.put(dirName, e)
+            }
+        }
+        root.put("dirs", dirsJson)
+        return root.toString()
+    }
+
+    /** 純函數：解析備份 JSON；格式錯誤或版本過新回傳 null */
+    internal fun parseBackup(json: String): ParsedBackup? {
+        val root = runCatching { JSONObject(json) }.getOrNull() ?: return null
+        if (root.optInt("version", 1) > VERSION) return null
+
+        val prefs = mutableMapOf<String, Map<String, Any>>()
+        root.optJSONObject("prefs")?.let { p ->
+            p.keys().forEach { name ->
+                val entries = p.optJSONObject(name) ?: return@forEach
+                val map = mutableMapOf<String, Any>()
+                entries.keys().forEach { key ->
+                    decodeValue(entries.optJSONObject(key))?.let { (_, value) ->
+                        map[key] = value
+                    }
+                }
+                prefs[name] = map
+            }
+        }
+
+        val files = mutableMapOf<String, String>()
+        root.optJSONObject("files")?.let { f ->
+            f.keys().forEach { name -> files[name] = f.optString(name) }
+        }
+
+        val dirs = mutableMapOf<String, Map<String, String>>()
+        root.optJSONObject("dirs")?.let { d ->
+            d.keys().forEach { dirName ->
+                val entries = d.optJSONObject(dirName) ?: return@forEach
+                val map = mutableMapOf<String, String>()
+                entries.keys().forEach { fileName ->
+                    map[fileName] = entries.optString(fileName)
+                }
+                dirs[dirName] = map
+            }
+        }
+        return ParsedBackup(prefs, files, dirs)
     }
 
     internal fun encodeValue(v: Any?): JSONObject = JSONObject().apply {

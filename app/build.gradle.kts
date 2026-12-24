@@ -10,6 +10,20 @@ val keystoreProperties = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
+// 憑證不再硬編碼於原始碼：由 gradle 屬性（-P 或 gradle.properties）或環境變數注入。
+// 例：-Pheliobd.githubToken=ghp_xxx -Pheliobd.llmApiKey=nvapi-xxx
+fun secretProperty(name: String, envName: String): String {
+    val prop = (project.findProperty(name) as String?)?.trim().orEmpty()
+    if (prop.isNotEmpty()) return prop
+    return (System.getenv(envName) ?: "").trim()
+}
+
+fun kotlinStringLiteral(value: String): String =
+    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+val embeddedGithubToken = secretProperty("heliobd.githubToken", "HELIOBD_GITHUB_TOKEN")
+val embeddedLlmApiKey = secretProperty("heliobd.llmApiKey", "HELIOBD_LLM_API_KEY")
+
 android {
     namespace = "com.heli.obd"
     compileSdk = 36
@@ -18,8 +32,14 @@ android {
         applicationId = "com.heli.obd"
         minSdk = 26
         targetSdk = 35
-        versionCode = 16
-        versionName = "0.4.0"
+        versionCode = 17
+        versionName = "0.4.1"
+        buildConfigField("String", "GITHUB_TOKEN", kotlinStringLiteral(embeddedGithubToken))
+        buildConfigField("String", "LLM_API_KEY", kotlinStringLiteral(embeddedLlmApiKey))
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     signingConfigs {

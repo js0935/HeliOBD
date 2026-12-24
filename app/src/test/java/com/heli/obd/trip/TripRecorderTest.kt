@@ -154,4 +154,25 @@ class TripRecorderTest {
         assertTrue(TripRecorder.decodeSamples("not json").isEmpty())
         assertTrue(TripRecorder.decodeSamples("").isEmpty())
     }
+
+    // ===== 車輛關聯 =====
+
+    @Test
+    fun `encodeSummary 與 decodeSummary 保留 vehicleId`() {
+        val summary = TripRecorder.TripSummary(
+            id = 1, startTime = 1000, endTime = 2000, durationSec = 1, distanceKm = 0.1,
+            maxSpeed = 50, avgSpeedKmh = 30.0, maxRpm = 4000, avgRpm = 2000.0,
+            avgCoolant = 85.0, samples = 10, vehicleId = 42L,
+        )
+        val round = TripRecorder.decodeSummary(TripRecorder.encodeSummary(summary, emptyList()).toString())
+        assertEquals(42L, round.vehicleId)
+        assertEquals(summary, round)
+    }
+
+    @Test
+    fun `decodeSummary 舊格式無 vehicleId 欄位為 null`() {
+        val legacy = """{"id":1,"start":1000,"end":2000,"durationSec":1,"distanceKm":0.1,"maxSpeed":50,"avgSpeedKmh":30.0,"maxRpm":4000,"avgRpm":2000.0,"avgCoolant":85.0,"samples":10}"""
+        val decoded = TripRecorder.decodeSummary(legacy)
+        assertEquals(null, decoded.vehicleId)
+    }
 }

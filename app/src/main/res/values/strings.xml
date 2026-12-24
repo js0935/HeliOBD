@@ -78,6 +78,11 @@
     </plurals>
     <string name="analytics_chart_unit_distance">里程 (km)</string>
     <string name="analytics_chart_unit_fuel">油耗 (L)</string>
+    <string name="analytics_vehicle_all">車輛：全部</string>
+    <string name="analytics_vehicle_item">車輛：%1$s</string>
+    <string name="analytics_vehicle_none">尚未建立車輛資料</string>
+    <string name="analytics_export">匯出 CSV</string>
+    <string name="analytics_export_chooser">分享分析資料</string>
     <string name="feat_desc_multi_car">一台裝置管理多台愛車</string>
 
     <!-- 授權 -->
@@ -196,6 +201,7 @@
     <string name="llm_share_header">HeliOBD AI 診斷結果</string>
     <string name="llm_auth_failed_hint">API 金鑰可能無效或已過期，請到「設定 → AI 服務設定」更新。</string>
     <string name="llm_analyze_failed_auth">AI 分析失敗：%1$s\n%2$s</string>
+    <string name="llm_analyze_btn_cached">AI 深度解讀 · 快取結果</string>
     <!-- 雲端備份 -->
     <string name="settings_backup_label">雲端備份</string>
     <string name="settings_backup_desc">將設定、自訂 PID、保養與電池紀錄等打包為單一備份檔，可存放至 Google Drive 或其他雲端。</string>

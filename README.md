@@ -1,5 +1,7 @@
 # HeliOBD
 
+[![Android CI](https://github.com/js0935/HeliOBD/actions/workflows/android.yml/badge.svg)](https://github.com/js0935/HeliOBD/actions/workflows/android.yml)
+
 **汽機車 OBD-II 車機檢測 App**（Android 8.0+，直向介面）
 
 HeliOBD 是一套專為汽機車維修與車主設計的 OBD-II 診斷工具，透過藍牙 ELM327 轉接器連接車輛 ECU，提供從即時數據、故障碼判讀、專業排放測試到性能量測的完整檢測功能。內建 **28,000+ 筆故障碼資料庫**（含維修建議）與**模擬模式**——即使沒有 OBD 硬體也能完整體驗全部功能。
@@ -53,7 +55,7 @@ HeliOBD 是一套專為汽機車維修與車主設計的 OBD-II 診斷工具，�
 | 數據曲線 | 即時曲線圖，多參數同步顯示 |
 | 數據對比 | 多筆數據對比，掌握車輛狀態趨勢 |
 | 行程回顧 | 完整記錄每次旅程（GPS 軌跡、油耗估算、CSV 匯出） |
-| 數據分析儀表板 | 行程 KPI 彙總（行程數／總里程／總時長／平均油耗／平均與最高速度／怠速占比）、時間範圍篩選（全部／7／30／90 天）、里程／油耗指標切換與每日趨勢長條圖 |
+| 數據分析儀表板 | 行程 KPI 彙總（行程數／總里程／總時長／平均油耗／平均與最高速度／怠速占比）、時間範圍篩選（全部／7／30／90 天）、車輛篩選、里程／油耗指標切換、每日趨勢長條圖與 CSV 匯出分享 |
 | 車況報告 | 彙整診斷結果，一鍵分享 + AI 診斷提示詞 |
 | AI 診斷 | 自訂規則引擎分析診斷數據，找出問題根源 |
 
@@ -123,6 +125,17 @@ APK 輸出：`app/build/outputs/apk/release/app-release.apk`
 
 > 注意：正式版使用 release keystore 簽名（`app/release.keystore`，`keystore.properties` 已納入 `.gitignore`）。**與先前 debug 簽名版的簽名不同**，由 debug 版升級到正式版時需先解除安裝。
 
+### 憑證注入（不硬編碼於原始碼）
+
+GitHub Token 與 LLM API Key 改由建置參數注入 `BuildConfig.GITHUB_TOKEN` / `BuildConfig.LLM_API_KEY`（預設為空，App 內設定頁仍可覆寫）：
+
+```
+gradlew.bat assembleDebug -Pheliobd.githubToken=ghp_xxx -Pheliobd.llmApiKey=nvapi-xxx
+```
+
+CI 環境可用環境變數 `HELIOBD_GITHUB_TOKEN`、`HELIOBD_LLM_API_KEY`（GitHub Actions secrets）。
+未設定時：LOG 自動上傳會跳過（不影響其他功能）；AI 深度解讀會提示至設定頁輸入金鑰。
+
 ### 品質驗證
 
 每次改動後建議執行完整驗證（Lint 目標維持 **0 errors**）：
@@ -191,7 +204,8 @@ app/src/main/java/com/heli/obd/
 ├── elm/                    ELM327 藍牙通訊層
 │   ├── ObdManager.kt       掃描 / 連線 / AT 指令 / 協定偵測 / 分層輪詢 / 故障碼 / 模擬模式 / 斷線自動重連 / LOG 自動上傳
 │   ├── ObdLog.kt           OBD 連線診斷記錄（HeliOBD 資料夾，最多 50 個 log 檔）
-│   ├── LogUploader.kt      LOG 分享與自動上傳到 GitHub Issues（內建 Token）
+│   ├── LogUploader.kt      LOG 分享與自動上傳到 GitHub Issues（上傳前經 LogRedactor 遮罩敏感資料）
+│   ├── LogRedactor.kt      LOG 敏感資料遮罩（VIN / 座標 / token / 授權金鑰；純 JVM）
 │   ├── ObdDecoder.kt       回應解碼（RPM / 車速 / 水溫 / 電壓 / DTC / O2 / EVAP；KWP 3-byte header 剝離）
 │   ├── ObdConstants.kt     PID 與 DTC 描述表（含 ECU header / Mode 05 / Mode 08）
 │   ├── DtcDatabase.kt      DTC 描述資料庫查詢層（assets/dtc_codes.db）
@@ -209,7 +223,8 @@ app/src/main/java/com/heli/obd/
 │   └── LeafBatteryStore.kt SoH / AHr / Hx / GIDs 歷史與衰退估算
 ├── llm/                    AI 深度解讀（LLM）
 │   ├── LlmClient.kt        OpenAI 相容 Chat Completions 客戶端（純 JVM）
-│   └── LlmStore.kt         API 端點 / 金鑰 / 模型設定（obd_prefs）
+│   ├── LlmCache.kt         診斷結果快取（files/llm_cache.json，最多 50 筆，淘汰最舊）
+│   └── LlmStore.kt         API 端點 / 金鑰 / 模型設定（obd_prefs；預設金鑰由 BuildConfig 注入）
 ├── license/                授權套件（AndroidLicenseKit 整合）
 │   ├── LicenseValidator.kt 金鑰解析 + RSA 簽章驗證（純 JVM 邏輯）
 │   ├── LicenseManager.kt   授權狀態機 + 功能閘門
@@ -362,6 +377,7 @@ App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選�
 
 | 版本 | 內容 |
 |---|---|
+| v0.4.1 | 自主優化第一批（versionCode 17）：新增 GitHub Actions CI（lint／test／debug APK／tag 發 Release）；憑證外部化（GitHub token 與 LLM key 改由 `-P` 或環境變數注入 BuildConfig，移除原始碼內嵌）；LOG 上傳前敏感資料遮罩（VIN／座標／token／授權金鑰）；行程關聯車輛（`TripSummary.vehicleId`）；儀表板新增車輛篩選與 CSV 匯出；AI 結果快取＋離線規則合併顯示；純函數抽取與 43 個新單元測試（FuelCalibration／LeafBatteryStore／MaintenanceStore／LogRedactor／LlmCache／BackupStore round-trip／TripRecorder vehicleId／AnalyticsEngine，總計 310 例全數通過） |
 | v0.4.0 | 品質閘門、AI 診斷修正與數據分析儀表板（versionCode 16）：補齊 3 個 MissingTranslation（Lint 恢復 0 errors）；清除 32 個 UseKtx、6 個 UnusedResources、1 個 NestedWeights；lifecycle 2.11.1、work-runtime-ktx 2.12.0；BackupStore v2 納入 trips / datalog / charts 目錄與版本檢查；AI 診斷修正（LLM 載入提示不再被立即清除、API 金鑰輸入遮罩、401/403 金鑰失效提示、分享／複製字串資源化、LlmClient 設定驗證與回應解析抽為可測試純函數）；新增數據分析儀表板（KPI 卡、時間範圍篩選、里程／油耗切換、每日趨勢長條圖）；新增 73 個單元測試（AnalyticsEngine / BackupStore 編解碼 / DrivingScoreEngine / DiagnosisEngine / HealthCheckEngine / CspCodec / LlmClient，總計 267 例全數通過） |
 | v0.3.4 | Android 16 LOG 分享修正（versionCode 15）：改用 MANAGE_EXTERNAL_STORAGE + 私有目錄；LOG 分享清除 IS_PENDING 後查詢；新增備份 / 還原、LLM 設定、Leaf SoH、車輛資訊、凍結框、BLE / WiFi 連線、CSP 匯入匯出等模組 |
 | v0.3.3 | LOG 自動上傳 v0.3.3（versionCode 14）：OBD 斷線時自動將診斷 LOG 上傳到 GitHub Issues；移除手動上傳按鈕，改為設定頁開關控制（預設開啟）；GitHub Token 已內建免設定 |

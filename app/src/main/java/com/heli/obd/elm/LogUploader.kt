@@ -7,14 +7,13 @@ package com.heli.obd.elm
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.Settings
-import android.util.Base64
 import androidx.core.content.FileProvider
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import com.heli.obd.BuildConfig
 import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.File
@@ -39,10 +38,10 @@ object LogUploader {
     private const val REPO = "js0935/HeliOBD"
     private const val TIMEOUT_MS = 15_000
 
-    private val _obfuscatedToken = "MU15U1UyZ0pNUnNBemw5U0I1QzhiQnFmU004VEtuNlpJUzBkX3BoZw=="
-    private val defaultToken: String by lazy {
-        String(Base64.decode(_obfuscatedToken, Base64.DEFAULT)).reversed()
-    }
+    // 預設 token 不再硬編碼：由建置參數 heliobd.githubToken 注入 BuildConfig.GITHUB_TOKEN，
+    // 使用者亦可在設定頁自行填入並覆寫。
+    private val defaultToken: String
+        get() = BuildConfig.GITHUB_TOKEN
 
     fun isAutoUploadEnabled(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -161,14 +160,18 @@ object LogUploader {
         }
         if (content.isEmpty()) return null
 
+        // 上傳到公開 Issue 前先遮罩 VIN / 座標 / token / 授權金鑰
+        val safeContent = LogRedactor.redact(content)
+        val safeExtra = LogRedactor.redact(extraInfo)
+
         val body = buildString {
             append("**自動上傳的診斷 LOG**\n\n")
-            if (extraInfo.isNotEmpty()) {
-                append("**裝置資訊**\n```\n$extraInfo\n```\n\n")
+            if (safeExtra.isNotEmpty()) {
+                append("**裝置資訊**\n```\n$safeExtra\n```\n\n")
             }
             append("**LOG 內容**\n<details>\n<summary>展開 LOG</summary>\n\n")
             append("```\n")
-            append(content)
+            append(safeContent)
             append("\n```\n</details>")
         }
 

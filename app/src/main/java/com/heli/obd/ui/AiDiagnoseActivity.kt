@@ -27,6 +27,7 @@ import com.heli.obd.BaseActivity
 import com.heli.obd.MainActivity
 import com.heli.obd.R
 import com.heli.obd.diag.DiagnosisEngine
+import com.heli.obd.llm.LlmCache
 import com.heli.obd.llm.LlmClient
 import com.heli.obd.llm.LlmStore
 import kotlinx.coroutines.Dispatchers
@@ -191,27 +192,48 @@ class AiDiagnoseActivity : BaseActivity() {
         val busy = BusyUi.mark(llmBtn, getString(R.string.busy_analyzing))
         lifecycleScope.launch {
             try {
-                val answer = withContext(Dispatchers.IO) {
-                    val liveSummary = if (obd.isConnected()) {
-                        obd.requestLiveData()?.let { data ->
-                            "RPM=${data.rpm} 車速=${data.speed} 水溫=${data.coolant} 電壓=${data.voltage}"
-                        }
-                    } else null
-                    LlmClient.chat(
-                        config = config,
-                        systemPrompt = LLM_SYSTEM_PROMPT,
-                        userPrompt = LlmClient.buildDiagnosisPrompt(codes, symptomNames, liveSummary),
-                    )
+                val (answer, fromCache) = withContext(Dispatchers.IO) {
+                    val key = LlmCache.cacheKey(codes, symptomNames)
+                    val cached = LlmCache.get(this@AiDiagnoseActivity, key)
+                    if (cached != null) {
+                        cached to true
+                    } else {
+                        val liveSummary = if (obd.isConnected()) {
+                            obd.requestLiveData()?.let { data ->
+                                "RPM=${data.rpm} 車速=${data.speed} 水溫=${data.coolant} 電壓=${data.voltage}"
+                            }
+                        } else null
+                        val reply = LlmClient.chat(
+                            config = config,
+                            systemPrompt = LLM_SYSTEM_PROMPT,
+                            userPrompt = LlmClient.buildDiagnosisPrompt(codes, symptomNames, liveSummary),
+                        )
+                        LlmCache.put(this@AiDiagnoseActivity, key, reply)
+                        reply to false
+                    }
                 }
                 resultContainer.removeAllViews()
-                addLlmResultCard(answer)
+                renderMergedResults(answer, fromCache)
             } catch (e: Exception) {
                 resultContainer.removeAllViews()
+                renderOfflineResults()
                 showLlmError(e.message ?: "unknown")
             } finally {
                 busy.done()
             }
         }
+    }
+
+    /** 離線規則引擎結果（與 LLM 結果合併顯示） */
+    private fun renderOfflineResults() {
+        val results = DiagnosisEngine.diagnose(selectedSymptoms, dtcCodes)
+        results.forEach { addResultCard(it.rule, it.rule.severity, it.confidence) }
+    }
+
+    /** 合併顯示：離線規則卡片 + LLM 解讀卡片 */
+    private fun renderMergedResults(answer: String, fromCache: Boolean) {
+        renderOfflineResults()
+        addLlmResultCard(answer, fromCache)
     }
 
     private fun showLlmError(message: String) {
@@ -273,7 +295,7 @@ class AiDiagnoseActivity : BaseActivity() {
             .show()
     }
 
-    private fun addLlmResultCard(answer: String) {
+    private fun addLlmResultCard(answer: String, fromCache: Boolean = false) {
         val card = LinearLayout(this)
         card.orientation = LinearLayout.VERTICAL
         card.setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -287,7 +309,9 @@ class AiDiagnoseActivity : BaseActivity() {
         card.layoutParams = lp
 
         val title = TextView(this)
-        title.text = getString(R.string.llm_analyze_btn)
+        title.text = getString(
+            if (fromCache) R.string.llm_analyze_btn_cached else R.string.llm_analyze_btn
+        )
         title.textSize = 15f
         title.setTypeface(title.typeface, Typeface.BOLD)
         title.setTextColor(getColor(R.color.primary))

@@ -53,25 +53,10 @@ class LeafBatteryStore(private val context: Context) {
     fun latest(): LeafRecord? = load().maxByOrNull { it.timestampMs }
 
     /** 每萬公里 SoH 衰退幅度（%），需至少兩筆且里程有進展。 */
-    fun sohDecayPer10kKm(): Float? {
-        val sorted = load().sortedBy { it.mileageKm }
-        if (sorted.size < 2) return null
-        val first = sorted.first()
-        val last = sorted.last()
-        val km = last.mileageKm - first.mileageKm
-        if (km <= 0) return null
-        return (first.soh - last.soh) / km * 10_000f
-    }
+    fun sohDecayPer10kKm(): Float? = decayPer10kKm(load())
 
     /** 依線性衰退推估 SoH 降至目標值時的里程。 */
-    fun estimatedKmTo(targetSoh: Float): Int? {
-        val latest = latest() ?: return null
-        val decay = sohDecayPer10kKm() ?: return null
-        if (decay <= 0f) return null
-        val drop = latest.soh - targetSoh
-        if (drop <= 0f) return latest.mileageKm
-        return (drop / decay * 10_000f).toInt() + latest.mileageKm
-    }
+    fun estimatedKmTo(targetSoh: Float): Int? = estimatedKmTo(load(), targetSoh)
 
     private fun recordFile(): File =
         File(context.filesDir, "leaf_battery.json")
@@ -102,4 +87,27 @@ class LeafBatteryStore(private val context: Context) {
             gids = j.getInt("gids"),
             note = j.optString("note", ""),
         )
+
+    companion object {
+        /** 純函數：每萬公里 SoH 衰退幅度（%），需至少兩筆且里程有差異 */
+        fun decayPer10kKm(records: List<LeafRecord>): Float? {
+            val sorted = records.sortedBy { it.mileageKm }
+            if (sorted.size < 2) return null
+            val first = sorted.first()
+            val last = sorted.last()
+            val km = last.mileageKm - first.mileageKm
+            if (km <= 0) return null
+            return (first.soh - last.soh) / km * 10_000f
+        }
+
+        /** 純函數：依線性衰退推估 SoH 降至目標值時的里程 */
+        fun estimatedKmTo(records: List<LeafRecord>, targetSoh: Float): Int? {
+            val latest = records.maxByOrNull { it.timestampMs } ?: return null
+            val decay = decayPer10kKm(records) ?: return null
+            if (decay <= 0f) return null
+            val drop = latest.soh - targetSoh
+            if (drop <= 0f) return latest.mileageKm
+            return (drop / decay * 10_000f).toInt() + latest.mileageKm
+        }
+    }
 }
