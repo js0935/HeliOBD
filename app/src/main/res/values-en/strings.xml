@@ -173,6 +173,9 @@
     <string name="webdav_backup_failed">WebDAV upload failed: %1$s</string>
     <string name="pro_diag_chart_unit">Range position (%)</string>
     <string name="freeze_frame_label">Frame %1$d</string>
+    <string name="settings_auto_trip_label">Auto trip detection</string>
+    <string name="settings_auto_trip_desc">End the trip after 5 minutes idle and start a new one when moving again</string>
+    <string name="pro_diag_monitor_summary">Monitor tests: passed %1$d · failed %2$d</string>
     <string name="feat_desc_multi_car">Manage multiple bikes on one device</string>
 
     <!-- License -->

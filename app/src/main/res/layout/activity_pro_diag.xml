@@ -268,6 +268,15 @@
                     android:layout_marginTop="8dp"
                     android:orientation="vertical" />
 
+                <TextView
+                    android:id="@+id/pro_monitor_summary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
                 <com.heli.obd.ui.BarChartView
                     android:id="@+id/pro_monitor_chart"
                     android:layout_width="match_parent"

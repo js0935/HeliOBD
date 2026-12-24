@@ -56,6 +56,7 @@ class ProDiagActivity : BaseActivity() {
     private lateinit var freezeList: LinearLayout
     private lateinit var monitorList: LinearLayout
     private lateinit var monitorChart: BarChartView
+    private lateinit var monitorSummary: TextView
     private lateinit var confirmedList: LinearLayout
     private lateinit var pendingList: LinearLayout
     private lateinit var permanentList: LinearLayout
@@ -75,6 +76,7 @@ class ProDiagActivity : BaseActivity() {
         freezeList = findViewById(R.id.pro_freeze_list)
         monitorList = findViewById(R.id.pro_monitor_list)
         monitorChart = findViewById(R.id.pro_monitor_chart)
+        monitorSummary = findViewById(R.id.pro_monitor_summary)
         confirmedList = findViewById(R.id.pro_dtc_confirmed)
         pendingList = findViewById(R.id.pro_dtc_pending)
         permanentList = findViewById(R.id.pro_dtc_permanent)
@@ -172,6 +174,14 @@ class ProDiagActivity : BaseActivity() {
             val passText = test.passed?.let { if (it) getString(R.string.diag_monitor_pass) else getString(R.string.diag_monitor_fail) } ?: ""
             val suffix = test.cylinder?.let { getString(R.string.pro_diag_cylinder, it) + " " } ?: ""
             addRow(monitorList, name, "$suffix$valueText$unitText $passText".trim())
+        }
+        val pass = Mode06Analyzer.passCount(tests)
+        val fail = Mode06Analyzer.failCount(tests)
+        if (tests.isEmpty()) {
+            monitorSummary.visibility = View.GONE
+        } else {
+            monitorSummary.visibility = View.VISIBLE
+            monitorSummary.text = getString(R.string.pro_diag_monitor_summary, pass, fail)
         }
         val points = Mode06Analyzer.chartPoints(tests)
         if (points.size >= 2) {

@@ -400,6 +400,7 @@ App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選�
 
 | 版本 | 內容 |
 |---|---|
+| v0.5.0 | 自主優化第十批（versionCode 26）：自動行程偵測設定開關（設定頁「自動行程偵測」Switch，`trip_prefs` 持久化，預設開啟；關閉時維持連線即錄製的原始行為）；ProDiag Mode 06 新增通過／失敗統計摘要（`Mode06Analyzer.passCount/failCount` 接入 UI）；todo-api 新增分頁（`limit`／`offset`，回傳 `total/limit/offset`，無分頁參數時維持原回應格式；新增 7 個測試，總計 34 例） |
 | v0.4.9 | 自主優化第九批（versionCode 25）：凍結框多幀支援（`ObdManager.readFreezeFrame(frame)` 以 `02 <PID> <frame>` 個別讀取、`ObdDecoder.normalizeMode02Response` 去除 Frame 位元組並修正 Mode 02 解碼、FreezeFrameActivity 幀號切換按鈕 0–2、模擬模式提供幀 0／1 兩組資料）；新增 6 個單元測試（Mode 02 正規化與解碼，總計 394 例） |
 | v0.4.8 | 自主優化第八批（versionCode 24）：Mode 06 監控測試圖表化（`Mode06Analyzer` 計算各測試在 min–max 區間的相對位置，ProDiag 顯示 BarChartView 與通過／失敗統計）；獨立 Web 儀表板新增「匯出摘要 CSV」（KPI＋時間分桶，`summaryCsv/bucketsCsv/exportCsvText`）；新增 5 個單元測試（Mode06Analyzer，總計 388 例）＋ 4 個 dashboard 測試（總計 19 例） |
 | v0.4.7 | 自主優化第七批（versionCode 23）：自動行程偵測（`TripRecorder` 連續靜止 5 分鐘自動結束並儲存行程、再次移動自動開始新行程，`shouldAutoStop/shouldAutoStart` 純函數）；WebDAV 雲端備份（`WebDavClient` PUT＋Basic 認證，設定頁 URL／帳密／自動上傳，密碼非空時以該密碼加密備份，行程結束自動上傳）；工具鏈現代化（Gradle 版本目錄 `gradle/libs.versions.toml`、AGP 8.9.3、targetSdk 36）；新增 6 個單元測試（WebDavClient 4、自動行程判定 2，總計 383 例全數通過） |

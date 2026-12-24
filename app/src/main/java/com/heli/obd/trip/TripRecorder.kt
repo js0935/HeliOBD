@@ -17,6 +17,7 @@ import com.heli.obd.backup.WebDavClient
 import com.heli.obd.elm.ObdManager
 import com.heli.obd.vehicles.VehicleStore
 import kotlin.concurrent.thread
+import androidx.core.content.edit
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -185,14 +186,16 @@ class TripRecorder(private val context: Context, private val obd: ObdManager) {
         startGps()
 
         val l = object : ObdManager.Listener {
+            private val autoTripEnabled = isAutoTripEnabled(context)
+
             override fun onStateChanged(state: ObdManager.State) {}
 
             override fun onLiveData(data: ObdManager.LiveData) {
                 val now = System.currentTimeMillis()
                 val rawSpeed = data.speed ?: 0
                 if (!recording) {
-                    // 自動行程偵測：停止後再次移動即開始新行程
-                    if (shouldAutoStart(recording, rawSpeed)) {
+                    // 自動行程偵測：停止後再次移動即開始新行程（需開啟設定）
+                    if (autoTripEnabled && shouldAutoStart(recording, rawSpeed)) {
                         recording = true
                         resetAccumulators(now)
                         if (locationManager == null) startGps()
@@ -264,7 +267,7 @@ class TripRecorder(private val context: Context, private val obd: ObdManager) {
                 }
 
                 // 自動行程偵測：連續靜止達門檻即結束並儲存本趟行程（保留監聽器等待下次移動）
-                if (speed == 0) {
+                if (autoTripEnabled && speed == 0) {
                     if (idleSinceMs == 0L) {
                         idleSinceMs = now
                     } else if (shouldAutoStop(idleSinceMs, now, AUTO_STOP_IDLE_MS)) {
@@ -409,6 +412,17 @@ class TripRecorder(private val context: Context, private val obd: ObdManager) {
 
         /** 自動行程偵測：連續靜止達此毫秒數即結束本趟行程 */
         const val AUTO_STOP_IDLE_MS = 5 * 60_000L
+        private const val KEY_AUTO_TRIP = "auto_trip_detection"
+
+        /** 是否開啟自動行程偵測（trip_prefs，預設開啟） */
+        fun isAutoTripEnabled(context: Context): Boolean =
+            context.getSharedPreferences("trip_prefs", Context.MODE_PRIVATE)
+                .getBoolean(KEY_AUTO_TRIP, true)
+
+        fun setAutoTripEnabled(context: Context, enabled: Boolean) {
+            context.getSharedPreferences("trip_prefs", Context.MODE_PRIVATE)
+                .edit { putBoolean(KEY_AUTO_TRIP, enabled) }
+        }
 
         /** 純函數：是否應自動結束行程（連續靜止時間達門檻） */
         fun shouldAutoStop(

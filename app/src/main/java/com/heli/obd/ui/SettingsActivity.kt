@@ -41,6 +41,7 @@ import com.heli.obd.elm.ObdManager
 import com.heli.obd.elm.TransportTarget
 import com.heli.obd.llm.LlmClient
 import com.heli.obd.llm.LlmStore
+import com.heli.obd.trip.TripRecorder
 import com.heli.obd.update.UpdateChecker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -161,6 +162,12 @@ class SettingsActivity : BaseActivity(), ObdManager.Listener {
         findViewById<Button>(R.id.btn_log_share).setOnClickListener {
             android.util.Log.d("HeliOBD", "btn_log_share clicked")
             shareLog()
+        }
+
+        val autoTripSwitch = findViewById<SwitchCompat>(R.id.settings_auto_trip)
+        autoTripSwitch.isChecked = TripRecorder.isAutoTripEnabled(this)
+        autoTripSwitch.setOnClickListener {
+            TripRecorder.setAutoTripEnabled(this, autoTripSwitch.isChecked)
         }
 
         val autoUploadSwitch = findViewById<SwitchCompat>(R.id.settings_auto_upload_github)
