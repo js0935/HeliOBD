@@ -1,0 +1,12 @@
+{
+  "name": "heliobd-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Data analysis dashboard for HeliOBD trip exports: KPIs, interactive filters, charts",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#00b4d8" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<title>HeliOBD 數據分析儀表板</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --surface: #1b2530;
+    --surface-alt: #26323f;
+    --stroke: rgba(255, 255, 255, 0.1);
+    --primary: #00b4d8;
+    --accent: #ff6b35;
+    --success: #2ecc71;
+    --text: #e8edf2;
+    --text-secondary: #8a99a8;
+    --danger: #e74c3c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+  }
+  header {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    padding: 18px 22px; border-bottom: 1px solid var(--stroke);
+    background: linear-gradient(135deg, #121a22, #0f1419);
+  }
+  header h1 { font-size: 20px; margin: 0; }
+  header .sub { color: var(--text-secondary); font-size: 12px; }
+  header .spacer { flex: 1; }
+  button, select, input[type="number"] {
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--stroke); border-radius: 8px;
+    padding: 7px 12px; font-size: 13px; outline: none;
+  }
+  button { cursor: pointer; }
+  button.primary { border-color: var(--primary); color: var(--primary); }
+  button:hover { background: var(--surface-alt); }
+  input[type="file"] { display: none; }
+  main { padding: 18px 22px 40px; max-width: 1400px; margin: 0 auto; }
+  .filters {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;
+    background: var(--surface); border: 1px solid var(--stroke);
+    border-radius: 12px; padding: 14px;
+  }
+  .filter-field { display: flex; flex-direction: column; gap: 4px; }
+  .filter-field label { font-size: 12px; color: var(--text-secondary); }
+  .filter-field input, .filter-field select { width: 110px; }
+  .kpis {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px; margin-top: 16px;
+  }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--stroke);
+    border-radius: 12px; padding: 12px 14px;
+  }
+  .kpi .label { font-size: 12px; color: var(--text-secondary); }
+  .kpi .value { font-size: 24px; font-weight: 700; margin-top: 4px; }
+  .kpi .value.primary { color: var(--primary); }
+  .kpi .value.accent { color: var(--accent); }
+  .kpi .value.success { color: var(--success); }
+  .kpi .unit { font-size: 12px; color: var(--text-secondary); margin-left: 3px; font-weight: 400; }
+  .chart-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px;
+  }
+  @media (max-width: 960px) { .chart-grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--surface); border: 1px solid var(--stroke);
+    border-radius: 12px; padding: 14px;
+  }
+  .card h2 { font-size: 14px; margin: 0 0 10px; color: var(--text-secondary); font-weight: 600; }
+  canvas { width: 100%; height: 260px; display: block; }
+  .table-wrap {
+    margin-top: 16px; background: var(--surface); border: 1px solid var(--stroke);
+    border-radius: 12px; overflow: auto; max-height: 360px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--stroke); white-space: nowrap; }
+  th { position: sticky; top: 0; background: var(--surface-alt); color: var(--text-secondary); }
+  td:first-child, th:first-child { text-align: left; }
+  .muted { color: var(--text-secondary); }
+  .status { color: var(--text-secondary); font-size: 12px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; font-size: 12px; color: var(--text-secondary); }
+  .legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>HeliOBD 數據分析儀表板</h1>
+    <div class="sub">匯入行程 CSV / JSON → 關鍵指標、互動篩選、視覺化圖表</div>
+  </div>
+  <div class="spacer"></div>
+  <button id="btn-sample" class="primary">載入範例資料</button>
+  <button id="btn-import">匯入 CSV / JSON</button>
+  <button id="btn-export-csv">匯出摘要 CSV</button>
+  <input id="file-input" type="file" accept=".csv,.json,.txt" />
+  <span id="status" class="status">尚未載入資料</span>
+</header>
+
+<main>
+  <section class="filters">
+    <div class="filter-field">
+      <label for="range">時間範圍</label>
+      <select id="range">
+        <option value="0">全部</option>
+        <option value="60">最近 60 秒</option>
+        <option value="300">最近 300 秒</option>
+        <option value="600">最近 600 秒</option>
+      </select>
+    </div>
+    <div class="filter-field">
+      <label for="min-speed">速度下限 (km/h)</label>
+      <input id="min-speed" type="number" min="0" placeholder="不限" />
+    </div>
+    <div class="filter-field">
+      <label for="max-speed">速度上限 (km/h)</label>
+      <input id="max-speed" type="number" min="0" placeholder="不限" />
+    </div>
+    <div class="filter-field">
+      <label for="min-rpm">轉速下限 (rpm)</label>
+      <input id="min-rpm" type="number" min="0" placeholder="不限" />
+    </div>
+    <div class="filter-field">
+      <label for="max-rpm">轉速上限 (rpm)</label>
+      <input id="max-rpm" type="number" min="0" placeholder="不限" />
+    </div>
+    <button id="btn-reset">重設篩選</button>
+  </section>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="chart-grid">
+    <div class="card">
+      <h2>速度 / 轉速趨勢（各自正規化）</h2>
+      <canvas id="line-chart"></canvas>
+      <div class="legend">
+        <span><span class="dot" style="background:#00b4d8"></span>速度 (km/h)</span>
+        <span><span class="dot" style="background:#ff6b35"></span>轉速 (rpm)</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>時間分桶里程（km）</h2>
+      <canvas id="bar-chart"></canvas>
+    </div>
+  </section>
+
+  <section class="table-wrap">
+    <table id="sample-table">
+      <thead>
+        <tr>
+          <th>時間 (s)</th><th>轉速</th><th>速度</th><th>水溫</th>
+          <th>電壓</th><th>油耗率</th><th>扭力</th><th>空燃比</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+</main>
+
+<script src="analytics.js"></script>
+<script>
+(function () {
+  'use strict';
+  const A = window.HelioAnalytics;
+  let allSamples = [];
+
+  const $ = (id) => document.getElementById(id);
+  const numOrNull = (v) => (v === '' || v === null ? null : Number(v));
+
+  function readFilters() {
+    return {
+      rangeSec: Number($('range').value) || 0,
+      minSpeed: numOrNull($('min-speed').value),
+      maxSpeed: numOrNull($('max-speed').value),
+      minRpm: numOrNull($('min-rpm').value),
+      maxRpm: numOrNull($('max-rpm').value),
+    };
+  }
+
+  function kpiCard(label, value, unit, cls) {
+    return `<div class="kpi"><div class="label">${label}</div>
+      <div class="value ${cls || ''}">${value}<span class="unit">${unit || ''}</span></div></div>`;
+  }
+
+  function renderKpis(samples, totalCount) {
+    const k = A.summarize(samples);
+    const el = $('kpis');
+    el.innerHTML = [
+      kpiCard('樣本數', k.sampleCount, `/ ${totalCount}`, ''),
+      kpiCard('時長', A.formatDuration(k.durationSec), '', ''),
+      kpiCard('行駛距離', A.formatNumber(k.distanceKm, 2), 'km', 'primary'),
+      kpiCard('平均速度', A.formatNumber(k.avgSpeed), 'km/h', ''),
+      kpiCard('最高速度', A.formatNumber(k.maxSpeed, 0), 'km/h', ''),
+      kpiCard('平均轉速', A.formatNumber(k.avgRpm, 0), 'rpm', ''),
+      kpiCard('最高轉速', A.formatNumber(k.maxRpm, 0), 'rpm', 'accent'),
+      kpiCard('平均水溫', A.formatNumber(k.avgCoolant, 0), '°C', ''),
+      kpiCard('平均電壓', A.formatNumber(k.avgVoltage, 1), 'V', ''),
+      kpiCard('怠速比例', A.formatNumber(k.idleRatio * 100, 0), '%', 'success'),
+      kpiCard('平均油耗率', A.formatNumber(k.avgFuelRate, 1), 'L/h', 'accent'),
+      kpiCard('平均空燃比', A.formatNumber(k.avgAfr, 1), 'AFR', ''),
+    ].join('');
+  }
+
+  function setupCanvas(canvas) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(300, rect.width);
+    const h = 260;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+
+  function drawLineChart(samples) {
+    const canvas = $('line-chart');
+    const { ctx, w, h } = setupCanvas(canvas);
+    ctx.clearRect(0, 0, w, h);
+    const padL = 46, padR = 12, padT = 12, padB = 24;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    ctx.strokeStyle = 'rgba(138,153,168,0.25)';
+    ctx.fillStyle = '#8a99a8';
+    ctx.font = '11px sans-serif';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + (plotH * i) / 4;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+      ctx.fillText(`${100 - i * 25}%`, 6, y + 4);
+    }
+    if (samples.length < 2) {
+      ctx.fillStyle = '#8a99a8';
+      ctx.font = '13px sans-serif';
+      ctx.fillText('資料不足，無法繪圖', padL + 10, padT + plotH / 2);
+      return;
+    }
+    const series = [
+      { key: 'speed', color: '#00b4d8' },
+      { key: 'rpm', color: '#ff6b35' },
+    ];
+    for (const s of series) {
+      const vals = samples.map((x) => x[s.key]).filter((v) => typeof v === 'number');
+      if (vals.length === 0) continue;
+      const max = Math.max(...vals, 1);
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i < samples.length; i++) {
+        const v = samples[i][s.key];
+        if (typeof v !== 'number') continue;
+        const x = padL + (plotW * i) / (samples.length - 1);
+        const y = padT + plotH * (1 - Math.min(1, v / max));
+        if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#8a99a8';
+    ctx.fillText('樣本索引', padL + plotW - 56, h - 6);
+  }
+
+  function drawBarChart(buckets) {
+    const canvas = $('bar-chart');
+    const { ctx, w, h } = setupCanvas(canvas);
+    ctx.clearRect(0, 0, w, h);
+    const padL = 12, padR = 12, padT = 20, padB = 28;
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+    if (!buckets || buckets.length === 0) {
+      ctx.fillStyle = '#8a99a8';
+      ctx.font = '13px sans-serif';
+      ctx.fillText('沒有可顯示的分桶資料', padL + 10, padT + plotH / 2);
+      return;
+    }
+    const max = Math.max(...buckets.map((b) => b.distanceKm), 1e-6);
+    const slot = plotW / buckets.length;
+    const barW = Math.max(2, slot * 0.6);
+    const base = padT + plotH;
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'center';
+    buckets.forEach((b, i) => {
+      const cx = padL + slot * (i + 0.5);
+      const bh = plotH * Math.min(1, b.distanceKm / max);
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fillRect(cx - barW / 2, padT, barW, plotH);
+      ctx.fillStyle = '#00b4d8';
+      ctx.fillRect(cx - barW / 2, base - bh, barW, bh);
+      ctx.fillStyle = '#e8edf2';
+      ctx.fillText(b.distanceKm.toFixed(2), cx, base - bh - 5);
+      ctx.fillStyle = '#8a99a8';
+      const step = buckets.length > 10 ? 2 : 1;
+      if (i % step === 0 || i === buckets.length - 1) {
+        ctx.fillText(b.label, cx, h - 8);
+      }
+    });
+    ctx.textAlign = 'left';
+  }
+
+  function renderTable(samples) {
+    const tbody = $('sample-table').querySelector('tbody');
+    const t0 = samples.length ? samples[0].time : 0;
+    const rows = samples.slice(0, 200).map((s) => {
+      const t = ((s.time - t0) / 1000).toFixed(1);
+      const f = (v, d = 1) => (typeof v === 'number' ? v.toFixed(d) : '—');
+      return `<tr>
+        <td>${t}</td><td>${f(s.rpm, 0)}</td><td>${f(s.speed, 0)}</td>
+        <td>${f(s.coolant, 0)}</td><td>${f(s.voltage)}</td><td>${f(s.fuelRate)}</td>
+        <td>${f(s.torqueNm, 0)}</td><td>${f(s.afr)}</td></tr>`;
+    });
+    tbody.innerHTML = rows.join('') || '<tr><td colspan="8" class="muted">尚無資料</td></tr>';
+  }
+
+  function render() {
+    const filters = readFilters();
+    const filtered = A.filterSamples(allSamples, filters);
+    renderKpis(filtered, allSamples.length);
+    drawLineChart(filtered);
+    drawBarChart(A.buckets(filtered, 10));
+    renderTable(filtered);
+  }
+
+  function setStatus(text) { $('status').textContent = text; }
+
+  function loadText(text, source) {
+    const samples = A.parseData(text);
+    if (samples.length === 0) {
+      setStatus('解析失敗：沒有可用樣本');
+      return;
+    }
+    allSamples = samples;
+    setStatus(`${source}：${samples.length} 筆樣本`);
+    render();
+  }
+
+  function makeSampleData() {
+    const out = [];
+    const day = 86400000;
+    const base = Date.UTC(2026, 0, 1, 8, 0, 0);
+    for (let trip = 0; trip < 3; trip++) {
+      const start = base + trip * day;
+      const n = 180;
+      for (let i = 0; i < n; i++) {
+        const phase = (i / n) * Math.PI * 2;
+        const speed = Math.max(0, Math.round(45 + 35 * Math.sin(phase) + (trip * 5)));
+        const rpm = Math.round(900 + speed * 28 + 200 * Math.sin(phase * 3));
+        out.push({
+          time: start + i * 1000,
+          rpm,
+          speed,
+          coolant: Math.round(80 + 12 * Math.sin(phase)),
+          voltage: Number((13.6 + 0.5 * Math.sin(phase * 2)).toFixed(1)),
+          fuelRate: Number((1.5 + speed * 0.06).toFixed(1)),
+          torqueNm: Math.round(40 + speed * 0.8),
+          afr: 14.7,
+          maf: 12,
+          map: 45,
+          throttle: Math.round(10 + speed * 0.4),
+        });
+      }
+    }
+    return out;
+  }
+
+  $('btn-sample').addEventListener('click', () => {
+    allSamples = makeSampleData();
+    setStatus(`範例資料：${allSamples.length} 筆樣本（3 天 × 3 趟）`);
+    render();
+  });
+
+  $('btn-import').addEventListener('click', () => $('file-input').click());
+  $('btn-export-csv').addEventListener('click', () => {
+    const filtered = A.filterSamples(allSamples, readFilters());
+    if (filtered.length === 0) {
+      setStatus('沒有可匯出的資料');
+      return;
+    }
+    const csv = A.exportCsvText(filtered, 10);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'heliobd_summary.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setStatus(`已匯出摘要 CSV（${filtered.length} 筆樣本）`);
+  });
+  $('file-input').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => loadText(String(reader.result || ''), file.name);
+    reader.onerror = () => setStatus('讀取檔案失敗');
+    reader.readAsText(file, 'utf-8');
+    e.target.value = '';
+  });
+
+  for (const id of ['range', 'min-speed', 'max-speed', 'min-rpm', 'max-rpm']) {
+    $(id).addEventListener('input', render);
+    $(id).addEventListener('change', render);
+  }
+  $('btn-reset').addEventListener('click', () => {
+    $('range').value = '0';
+    for (const id of ['min-speed', 'max-speed', 'min-rpm', 'max-rpm']) $(id).value = '';
+    render();
+  });
+  window.addEventListener('resize', render);
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

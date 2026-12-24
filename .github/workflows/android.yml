@@ -67,6 +67,26 @@ jobs:
           path: app/build/reports/tests/testDebugUnitTest
           if-no-files-found: warn
 
+  extras:
+    name: Extras (dashboard + todo API)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Dashboard tests
+        working-directory: extras/dashboard
+        run: node --test
+
+      - name: Todo API tests
+        working-directory: extras/todo-api
+        run: node --test
+
   release:
     name: Release APK (tag only)
     if: startsWith(github.ref, 'refs/tags/v')

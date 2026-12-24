@@ -444,6 +444,11 @@ App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選�
 
 ---
 
+## 附屬工具（extras/）
+
+- **`extras/dashboard/`**：獨立 Web 數據分析儀表板（單頁 HTML + PWA 離線快取）：匯入 HeliOBD 行程 CSV／JSON → KPI 卡、互動篩選（時間／速度／轉速）、速度／轉速趨勢圖、時間分桶里程圖、樣本表、匯出摘要 CSV。測試：`cd extras/dashboard && node --test`
+- **`extras/todo-api/`**：零外部依賴 Todo REST API（CRUD、輸入驗證、`completed`／`q` 篩選、`limit`／`offset` 分頁、JSON 檔持久化、`/openapi.json`、Dockerfile）。測試：`cd extras/todo-api && node --test`
+
 ## 常見問題
 
 **Q：連不上 ELM327 轉接器？**

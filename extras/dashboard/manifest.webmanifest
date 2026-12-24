@@ -1,0 +1,16 @@
+{
+  "name": "HeliOBD Analytics Dashboard",
+  "short_name": "HeliOBD Dash",
+  "description": "Offline data analysis dashboard for HeliOBD trip exports (KPIs, filters, charts)",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f1419",
+  "theme_color": "#00b4d8",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj48cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgcng9IjMyIiBmaWxsPSIjMGYxNDE5Ii8+PHBhdGggZD0iTTMyIDEyMGwzMi0zMCAyOCAyMCAzNi01MCAzMiA0MCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDBiNGQ4IiBzdHJva2Utd2lkdGg9IjEwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4=",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
