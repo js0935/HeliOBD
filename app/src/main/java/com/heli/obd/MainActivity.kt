@@ -63,6 +63,7 @@ import com.heli.obd.ui.StageTestActivity
 import com.heli.obd.ui.TerminalActivity
 import com.heli.obd.ui.TripCompareActivity
 import com.heli.obd.ui.TripActivity
+import com.heli.obd.ui.UdsActivity
 import com.heli.obd.ui.VehicleReportActivity
 import com.heli.obd.ui.VehiclesActivity
 import com.heli.obd.ui.VwtpSensorsActivity
@@ -111,6 +112,7 @@ class MainActivity : BaseActivity() {
         Entry(R.drawable.ic_chart, R.string.feat_analytics, R.string.feat_desc_analytics),
         Entry(R.drawable.ic_fuel, R.string.feat_fuel_log, R.string.feat_desc_fuel_log),
         Entry(R.drawable.ic_compare, R.string.feat_trip_compare, R.string.feat_desc_trip_compare),
+        Entry(R.drawable.ic_pid, R.string.feat_uds, R.string.feat_desc_uds),
     Entry(R.drawable.ic_multi, R.string.feat_multi_car, R.string.feat_desc_multi_car),
     Entry(R.drawable.ic_hud, R.string.feat_hud, R.string.feat_desc_hud),
         Entry(R.drawable.ic_alert, R.string.feat_alerts, R.string.feat_desc_alerts),
@@ -494,7 +496,7 @@ class MainActivity : BaseActivity() {
     private fun categoryOf(titleRes: Int): Category = when (titleRes) {
         R.string.nav_obd, R.string.nav_dtc, R.string.feat_freeze_frame, R.string.feat_ecu_scan,
         R.string.feat_o2_evap, R.string.feat_custom_pid, R.string.feat_diag_pro,
-        R.string.feat_terminal -> Category.DIAGNOSIS
+        R.string.feat_terminal, R.string.feat_uds -> Category.DIAGNOSIS
 
         R.string.feat_vehicle_info, R.string.feat_ai_diag, R.string.feat_vwtp,
         R.string.feat_health_check, R.string.feat_smog_check, R.string.conn_diag_title ->
@@ -536,6 +538,7 @@ class MainActivity : BaseActivity() {
             R.string.feat_analytics -> AnalyticsDashboardActivity::class.java
             R.string.feat_fuel_log -> FuelLogActivity::class.java
             R.string.feat_trip_compare -> TripCompareActivity::class.java
+            R.string.feat_uds -> UdsActivity::class.java
             R.string.feat_multi_car -> VehiclesActivity::class.java
             R.string.feat_hud -> HudActivity::class.java
             R.string.feat_alerts -> AlertsActivity::class.java

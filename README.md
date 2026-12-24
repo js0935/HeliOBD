@@ -24,7 +24,7 @@ HeliOBD 是一套專為汽機車維修與車主設計的 OBD-II 診斷工具，�
 
 ## 功能特色
 
-主畫面共 **37 個功能入口**，分六大類（區塊標題可點擊收合，狀態自動記憶）：
+主畫面共 **38 個功能入口**，分六大類（區塊標題可點擊收合，狀態自動記憶；上方搜尋列可即時篩選）：
 
 ### 即時診斷
 
@@ -45,6 +45,7 @@ HeliOBD 是一套專為汽機車維修與車主設計的 OBD-II 診斷工具，�
 | 驗車準備 | 排放監測器（I/M）狀態判決 + 驅動週期引導 |
 | 連線診斷 | Adapter 版本、供電電壓、通訊協定一鍵檢測 |
 | 專業診斷 | VIN / 校正 ID / CVN、排放就緒、凍結幀、Mode 06 監控測試、三態故障碼對照 |
+| UDS 自訂 DID | Mode 22 讀取／Mode 2E 寫入自訂 DID（寫入前二次確認、NRC 中文說明、指令紀錄） |
 | 閾值警示 | 水溫、轉速、電壓超限即時提醒（音效 + 震動 + 系統通知） |
 
 ### 數據分析
@@ -216,6 +217,7 @@ app/src/main/java/com/heli/obd/
 │   ├── ObdConstants.kt     PID 與 DTC 描述表（含 ECU header / Mode 05 / Mode 08）
 │   ├── DtcDatabase.kt      DTC 描述資料庫查詢層（assets/dtc_codes.db；優先採用 filesDir 線上更新版）
 │   ├── DtcUpdater.kt       DTC 資料庫線上更新（GitHub Release 資產下載＋SQLite 檔頭驗證）
+│   ├── UdsHelper.kt        UDS 22/2E 指令組裝與回應解析（NRC 說明；純 JVM）
 │   ├── DeviceReflection.kt 轉接器自我偵測
 │   ├── BtPermissions.kt    藍牙權限（8–11 與 12+）
 │   ├── AlertMonitor.kt     閾值警示（水溫 / 轉速 / 電壓 + 音效 / 震動 / 系統通知）
@@ -285,6 +287,7 @@ app/src/main/java/com/heli/obd/
     ├── VoiceSymptomParser.kt 語音輸入解析（症狀關鍵字＋故障碼；純 JVM）
     ├── HelioTileService.kt   Quick Settings 磚（連線狀態／開啟即時數據）
     ├── HelioWidgetProvider.kt 桌面小工具（RPM／車速／水溫／電壓）
+    ├── UdsActivity.kt       UDS 自訂 DID 讀寫面板
     ├── TripActivity.kt       行程回顧（軌跡檢視 / CSV 分享）
     ├── FreezeFrameActivity.kt 凍結框（Mode 02 快照 + 診斷建議）
     ├── VehicleInfoActivity.kt 車輛資訊（Mode 09 VIN / 校正 ID / CVN）
@@ -392,6 +395,7 @@ App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選�
 
 | 版本 | 內容 |
 |---|---|
+| v0.4.6 | 自主優化第六批（versionCode 22）：UDS 自訂 DID 面板（`UdsActivity`＋`UdsHelper`：22 讀取／2E 寫入、二次確認、NRC 中文說明、指令紀錄）；獨立 Web 儀表板加入 PWA（`manifest.webmanifest`＋`sw.js` 離線快取）；新增 11 個單元測試（UdsHelper 指令組裝／回應解析／NRC，總計 377 例全數通過） |
 | v0.4.5 | 自主優化第五批（versionCode 21）：DTC 資料庫線上更新（`DtcUpdater` 從 GitHub Release 下載 `dtc_codes.db`、SQLite 檔頭驗證、`DtcDatabase` 優先採用更新版、設定頁按鈕）；主畫面功能搜尋列（即時篩選 37 個入口）；Quick Settings 磚（`HelioTileService`，顯示連線狀態、點擊開即時數據）；桌面小工具（`HelioWidgetProvider`，顯示 RPM／車速／水溫／電壓）；todo-api 新增 JSON 檔持久化（`TODO_DATA_FILE`，5 個持久化測試）；新增 5 個單元測試（DtcUpdater 解析與檔頭驗證，總計 366 例全數通過） |
 | v0.4.4 | 自主優化第四批（versionCode 20）：AI 多輪追問（`LlmClient.chatWithHistory/buildChatBody`、對話歷史、結果卡下方追問列）；語音輸入症狀（`RECORD_AUDIO`＋SpeechRecognizer＋`VoiceSymptomParser` 中文關鍵字與 DTC 解析）；前景服務背景錄製（`ObdForegroundService`，連線啟動／斷線停止）；PID 範本庫（`PidTemplates` 12 組常用公式＋自訂 PID 頁「範本」批次匯入）；修復 CSP 批次匯入 ID 重複導致只存一筆的 bug；新增 14 個單元測試（VoiceSymptomParser／PidTemplates／對話 body，總計 361 例全數通過） |
 | v0.4.3 | 自主優化第三批（versionCode 19）：行程比較（`TripCompareActivity`＋`OverlayChartView`＋`AnalyticsEngine.compare/overlaySpeed`）；HTML 行車報告（`ReportEngine`＋儀表板「匯出報告」，含月度彙總表）；行程明細顯示停留次數與時間（`TripAnalyzer` 接入 TripActivity）；LLM 串流輸出（`LlmClient.chatStream/parseSseChunk`，AI 解讀即時逐字顯示）；模型服務預設範例（NVIDIA NIM／Ollama／LM Studio／Groq，設定頁一鍵填入）；新增 16 個單元測試（比較／疊圖／月度彙總／報告／SSE 解析／預設清單，總計 347 例全數通過） |

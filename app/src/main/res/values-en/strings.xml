@@ -144,6 +144,22 @@
     <string name="widget_empty">Disconnected · tap to open</string>
     <string name="widget_line_data">RPM %1$s · %2$s km/h</string>
     <string name="widget_line_data2">Coolant %1$s°C · %2$s V</string>
+    <string name="feat_uds">UDS Custom DID</string>
+    <string name="feat_desc_uds">Mode 22 read / Mode 2E write custom DIDs</string>
+    <string name="uds_title">UDS Custom DID</string>
+    <string name="uds_warning">Read: Mode 22 ReadDataByIdentifier; Write: Mode 2E WriteDataByIdentifier. Writing may change ECU settings — confirm vehicle support first.</string>
+    <string name="uds_did_hint">DID (4 hex, e.g. F190)</string>
+    <string name="uds_data_hint">Write data (hex, e.g. 01 02)</string>
+    <string name="uds_read">Read 22</string>
+    <string name="uds_write">Write 2E</string>
+    <string name="uds_result_hint">Result will appear here</string>
+    <string name="uds_log_title">Command log</string>
+    <string name="uds_invalid">DID must be 4 hex digits; data must be an even number of hex digits</string>
+    <string name="uds_write_confirm_title">Confirm DID write</string>
+    <string name="uds_write_confirm_msg">Sending command: %1$s\nWriting to the ECU may change vehicle settings. Continue?</string>
+    <string name="uds_result_ok">Success: %1$s</string>
+    <string name="uds_result_fail">Failed: %1$s</string>
+    <string name="uds_log_line">%1$s · %2$s → %3$s · %4$s</string>
     <string name="feat_desc_multi_car">Manage multiple bikes on one device</string>
 
     <!-- License -->

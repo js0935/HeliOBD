@@ -142,6 +142,22 @@
     <string name="widget_empty">未連線 · 點擊開啟</string>
     <string name="widget_line_data">RPM %1$s · %2$s km/h</string>
     <string name="widget_line_data2">水溫 %1$s°C · %2$s V</string>
+    <string name="feat_uds">UDS 自訂 DID</string>
+    <string name="feat_desc_uds">Mode 22 讀取／Mode 2E 寫入自訂 DID</string>
+    <string name="uds_title">UDS 自訂 DID</string>
+    <string name="uds_warning">讀取：Mode 22 ReadDataByIdentifier；寫入：Mode 2E WriteDataByIdentifier。寫入可能改變 ECU 設定，請確認車型支援後再操作。</string>
+    <string name="uds_did_hint">DID（4 位 hex，例 F190）</string>
+    <string name="uds_data_hint">寫入資料（hex，例 01 02）</string>
+    <string name="uds_read">讀取 22</string>
+    <string name="uds_write">寫入 2E</string>
+    <string name="uds_result_hint">結果會顯示在這裡</string>
+    <string name="uds_log_title">指令紀錄</string>
+    <string name="uds_invalid">DID 需 4 位 hex，資料需偶數位 hex</string>
+    <string name="uds_write_confirm_title">確認寫入 DID</string>
+    <string name="uds_write_confirm_msg">即將送出指令：%1$s\n寫入 ECU 可能改變車輛設定，確定要繼續？</string>
+    <string name="uds_result_ok">成功：%1$s</string>
+    <string name="uds_result_fail">失敗：%1$s</string>
+    <string name="uds_log_line">%1$s · %2$s → %3$s · %4$s</string>
     <string name="feat_desc_multi_car">一台裝置管理多台愛車</string>
 
     <!-- 授權 -->
