@@ -23,6 +23,7 @@ import com.heli.obd.R
 import com.heli.obd.pid.CspCodec
 import com.heli.obd.pid.PidEvaluator
 import com.heli.obd.pid.PidStore
+import com.heli.obd.pid.PidTemplates
 import java.util.Locale
 
 /**
@@ -61,6 +62,55 @@ class CustomPidActivity : BaseActivity() {
         findViewById<Button>(R.id.btn_import_csp).setOnClickListener {
             importCspLauncher.launch(arrayOf("text/*", "application/octet-stream", "text/csv"))
         }
+        findViewById<Button>(R.id.btn_pid_templates).setOnClickListener { showTemplatesDialog() }
+    }
+
+    private fun showTemplatesDialog() {
+        val templates = PidTemplates.templates
+        val labels = templates.map { "${it.name} (${it.unit})" }.toTypedArray()
+        val checked = BooleanArray(templates.size) { true }
+        AlertDialog.Builder(this, R.style.Theme_HeliOBD_Dialog)
+            .setTitle(R.string.pid_templates_title)
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked -> checked[which] = isChecked }
+            .setPositiveButton(R.string.common_ok) { _, _ ->
+                val selected = templates.filterIndexed { i, _ -> checked[i] }
+                if (selected.isEmpty()) return@setPositiveButton
+                val count = applyCspList(selected)
+                renderList()
+                Toast.makeText(
+                    this,
+                    resources.getQuantityString(R.plurals.pid_imported, count, count),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+            .setNegativeButton(R.string.common_cancel, null)
+            .show()
+    }
+
+    /** 匯入一批 CSP PID：同名同 mode 同 PID 視為重複並更新，否則配置唯一新 ID */
+    private fun applyCspList(imported: List<CspCodec.CspPid>): Int {
+        val existing = store.load()
+        var nextId = (existing.maxOfOrNull { it.id } ?: 0L) + 1L
+        var count = 0
+        imported.forEach { csp ->
+            val dup = existing.firstOrNull {
+                it.name == csp.name && it.mode == csp.mode && it.pid == csp.pid
+            }
+            store.upsert(
+                PidStore.CustomPid(
+                    id = dup?.id ?: nextId++,
+                    name = csp.name,
+                    mode = csp.mode,
+                    pid = csp.pid,
+                    unit = csp.unit,
+                    formula = csp.equation,
+                    min = csp.min,
+                    max = csp.max,
+                )
+            )
+            count++
+        }
+        return count
     }
 
     private fun exportCsp(uri: Uri) {
@@ -104,26 +154,7 @@ class CustomPidActivity : BaseActivity() {
             Toast.makeText(this, R.string.pid_import_failed, Toast.LENGTH_SHORT).show()
             return
         }
-        val existing = store.load()
-        var count = 0
-        imported.forEach { csp ->
-            val dup = existing.firstOrNull {
-                it.name == csp.name && it.mode == csp.mode && it.pid == csp.pid
-            }
-            store.upsert(
-                PidStore.CustomPid(
-                    id = dup?.id ?: System.currentTimeMillis(),
-                    name = csp.name,
-                    mode = csp.mode,
-                    pid = csp.pid,
-                    unit = csp.unit,
-                    formula = csp.equation,
-                    min = csp.min,
-                    max = csp.max,
-                )
-            )
-            count++
-        }
+        val count = applyCspList(imported)
         renderList()
         Toast.makeText(this, resources.getQuantityString(R.plurals.pid_imported, count, count), Toast.LENGTH_SHORT).show()
     }

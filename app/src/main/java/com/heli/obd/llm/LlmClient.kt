@@ -27,6 +27,24 @@ object LlmClient {
 
     class LlmException(message: String) : Exception(message)
 
+    /** 對話訊息（多輪追問用） */
+    data class Message(val role: String, val content: String)
+
+    /** 組裝 Chat Completions 請求 body（純函數，便於測試） */
+    internal fun buildChatBody(
+        model: String,
+        messages: List<Message>,
+        stream: Boolean,
+    ): JSONObject {
+        val arr = JSONArray()
+        messages.forEach { m -> arr.put(JSONObject().put("role", m.role).put("content", m.content)) }
+        return JSONObject()
+            .put("model", model)
+            .put("messages", arr)
+            .put("temperature", 0.3)
+            .put("stream", stream)
+    }
+
     /**
      * 送出 chat completion 請求並回傳 assistant 回覆文字。
      * 若模型回傳 `reasoning_content` 而 `content` 為空，自動 fallback。
@@ -50,14 +68,14 @@ object LlmClient {
             conn.setRequestProperty("Accept", "application/json")
             conn.setRequestProperty("Authorization", "Bearer ${config.apiKey}")
 
-            val body = JSONObject()
-                .put("model", config.model)
-                .put(
-                    "messages", JSONArray()
-                        .put(JSONObject().put("role", "system").put("content", systemPrompt))
-                        .put(JSONObject().put("role", "user").put("content", userPrompt)),
-                )
-                .put("temperature", 0.3)
+            val body = buildChatBody(
+                model = config.model,
+                messages = listOf(
+                    Message("system", systemPrompt),
+                    Message("user", userPrompt),
+                ),
+                stream = false,
+            )
             conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
 
             val code = conn.responseCode
@@ -128,6 +146,47 @@ object LlmClient {
             }
             if (sb.isEmpty()) throw LlmException("模型回傳空回應")
             return sb.toString()
+        } catch (e: LlmException) {
+            throw e
+        } catch (e: Exception) {
+            throw LlmException(e.message ?: "網路連線失敗")
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    /**
+     * 多輪對話：送出完整訊息歷史（system / user / assistant 交替），回傳 assistant 回覆。
+     */
+    fun chatWithHistory(
+        config: Config,
+        history: List<Message>,
+        timeoutMs: Int = 120_000,
+    ): String {
+        validateConfig(config)?.let { throw LlmException(it) }
+        if (history.isEmpty()) throw LlmException("對話歷史不可為空")
+        val url = URL(config.baseUrl.trimEnd('/') + "/chat/completions")
+        val conn = url.openConnection() as HttpURLConnection
+        try {
+            conn.requestMethod = "POST"
+            conn.connectTimeout = timeoutMs
+            conn.readTimeout = timeoutMs
+            conn.doOutput = true
+            conn.setRequestProperty("Content-Type", "application/json")
+            conn.setRequestProperty("Accept", "application/json")
+            conn.setRequestProperty("Authorization", "Bearer ${config.apiKey}")
+
+            val body = buildChatBody(config.model, history, stream = false)
+            conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+
+            val code = conn.responseCode
+            val raw = (if (code in 200..299) conn.inputStream else conn.errorStream)
+                ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                .orEmpty()
+            if (code !in 200..299) {
+                throw LlmException("HTTP $code: ${raw.take(300)}")
+            }
+            return parseAssistantText(raw)
         } catch (e: LlmException) {
             throw e
         } catch (e: Exception) {

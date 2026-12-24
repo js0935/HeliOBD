@@ -548,6 +548,7 @@ class ObdManager(
                 setState(State.Ready)
                 startPolling()
                 if (!tripRecorder.isRecording()) tripRecorder.start()
+                ObdForegroundService.start(appContext)
             } else {
                 setState(State.Error(msg ?: appContext.getString(R.string.obd_connect_error)))
             }
@@ -569,6 +570,7 @@ class ObdManager(
         ObdLog.log("DISCONNECT manual")
         ObdLog.stop()
         autoUploadLog()
+        ObdForegroundService.stop(appContext)
         setState(State.Idle)
     }
 
@@ -1434,6 +1436,7 @@ class ObdManager(
             ObdLog.log("DISCONNECT unexpected")
             ObdLog.stop()
             autoUploadLog()
+            ObdForegroundService.stop(appContext)
             setState(State.Idle)
             scheduleReconnect()
         }

@@ -120,6 +120,19 @@
     <string name="analytics_report_chooser">分享行車報告</string>
     <string name="llm_preset_button">快速填入範例</string>
     <string name="llm_preset_title">選擇模型服務範例</string>
+    <string name="llm_followup_hint">追問（例如：為什麼會這樣？）</string>
+    <string name="llm_followup_send">送出</string>
+    <string name="ai_diag_voice_input">語音輸入症狀</string>
+    <string name="ai_diag_voice_prompt">說出症狀或故障碼，例如「怠速抖動 P0300」</string>
+    <string name="ai_diag_voice_no_match">沒有辨識到症狀或故障碼</string>
+    <string name="ai_diag_voice_applied">症狀 %1$d、故障碼 %2$d</string>
+    <string name="ai_diag_voice_unavailable">此裝置不支援語音辨識</string>
+    <string name="ai_diag_voice_permission">需要麥克風權限才能使用語音輸入</string>
+    <string name="fg_service_title">HeliOBD OBD 連線中</string>
+    <string name="fg_service_text">行程錄製與即時數據維持運作</string>
+    <string name="fg_channel_name">OBD 連線狀態</string>
+    <string name="pid_templates">範本</string>
+    <string name="pid_templates_title">選擇要匯入的 PID 範本</string>
     <string name="feat_desc_multi_car">一台裝置管理多台愛車</string>
 
     <!-- 授權 -->

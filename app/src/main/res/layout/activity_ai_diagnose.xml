@@ -72,6 +72,18 @@
                 android:layout_marginTop="4dp"
                 android:columnCount="3" />
 
+            <Button
+                android:id="@+id/btn_voice_input"
+                style="?android:attr/buttonBarButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_card"
+                android:minWidth="0dp"
+                android:text="@string/ai_diag_voice_input"
+                android:textColor="@color/primary"
+                android:textSize="13sp" />
+
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

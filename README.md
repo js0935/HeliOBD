@@ -60,7 +60,7 @@ HeliOBD 是一套專為汽機車維修與車主設計的 OBD-II 診斷工具，�
 | 行程比較 | 選擇 A／B 兩趟行程，並列主要指標與差值（B−A），並以疊圖顯示正規化速度曲線 |
 | 行車報告 | 由數據分析儀表板一鍵產生自帶樣式的 HTML 報告（KPI、月度彙總、行程明細）並分享 |
 | 車況報告 | 彙整診斷結果，一鍵分享 + AI 診斷提示詞 |
-| AI 診斷 | 自訂規則引擎分析診斷數據，找出問題根源 |
+| AI 診斷 | 自訂規則引擎分析診斷數據，找出問題根源；支援語音輸入症狀／故障碼與多輪追問 |
 
 ### 性能測量
 
@@ -80,7 +80,7 @@ HeliOBD 是一套專為汽機車維修與車主設計的 OBD-II 診斷工具，�
 | 多車管理 | 一台裝置管理多台愛車 |
 | 車廠/車型選擇 | 內建車廠/車型資料庫（數十品牌、數百款車型）快速帶入，支援手動輸入 |
 | 保養提醒 | 保養里程與電池健康監控 |
-| 自訂 PID | 公式引擎（A/B/C/D 變數 + 四則運算），新增車廠專用感測器 |
+| 自訂 PID | 公式引擎（A/B/C/D 變數 + 四則運算），新增車廠專用感測器；內建 12 組常用 PID 範本可一鍵匯入，支援 .csp 匯入匯出 |
 | VW TP 2.0 | VAG 感測器公式表瀏覽與模擬計算 |
 | 抬頭顯示 | 夜間騎乘大字顯示，安全不分心 |
 
@@ -223,6 +223,7 @@ app/src/main/java/com/heli/obd/
 │   ├── BleTransport.kt     BLE GATT 實作（FFF0 服務 / FFF1 寫入 / FFF2 通知）
 │   ├── WifiTransport.kt    WiFi ELM327 TCP socket 實作
 │   ├── ObdFlow.kt          以 Kotlin Flow 包裝 ObdManager 事件串流
+│   ├── ObdForegroundService.kt 連線期間前景服務（維持行程錄製，connectedDevice）
 │   ├── Can11bitHelper.kt   11-bit CAN header 封裝 / 解析
 │   └── EcuNameHelper.kt    ECU header → 模組名稱對照
 ├── leaf/                   Nissan Leaf 電池健康
@@ -242,6 +243,7 @@ app/src/main/java/com/heli/obd/
 ├── pid/                    自訂 PID
 │   ├── PidEvaluator.kt     公式引擎（A/B/C/D 變數 + 四則運算）
 │   ├── PidStore.kt         JSON 持久化（files/custom_pids.json）
+│   ├── PidTemplates.kt     內建常用 PID 範本（CSP 格式）
 │   └── CspCodec.kt         .csp（Torque 相容 CSV）自訂 PID 匯入 / 匯出編解碼
 ├── scoring/                駕駛評分
 │   └── DrivingScoreEngine.kt 騎乘風格評分引擎
@@ -279,6 +281,7 @@ app/src/main/java/com/heli/obd/
     ├── AnalyticsDashboardActivity.kt 數據分析儀表板（KPI / 時間與車輛篩選 / 趨勢圖 / CSV 匯出）
     ├── FuelLogActivity.kt    加油紀錄與油耗趨勢
     ├── TripCompareActivity.kt 行程比較（指標表＋疊圖）
+    ├── VoiceSymptomParser.kt 語音輸入解析（症狀關鍵字＋故障碼；純 JVM）
     ├── TripActivity.kt       行程回顧（軌跡檢視 / CSV 分享）
     ├── FreezeFrameActivity.kt 凍結框（Mode 02 快照 + 診斷建議）
     ├── VehicleInfoActivity.kt 車輛資訊（Mode 09 VIN / 校正 ID / CVN）
@@ -386,6 +389,7 @@ App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選�
 
 | 版本 | 內容 |
 |---|---|
+| v0.4.4 | 自主優化第四批（versionCode 20）：AI 多輪追問（`LlmClient.chatWithHistory/buildChatBody`、對話歷史、結果卡下方追問列）；語音輸入症狀（`RECORD_AUDIO`＋SpeechRecognizer＋`VoiceSymptomParser` 中文關鍵字與 DTC 解析）；前景服務背景錄製（`ObdForegroundService`，連線啟動／斷線停止）；PID 範本庫（`PidTemplates` 12 組常用公式＋自訂 PID 頁「範本」批次匯入）；修復 CSP 批次匯入 ID 重複導致只存一筆的 bug；新增 14 個單元測試（VoiceSymptomParser／PidTemplates／對話 body，總計 361 例全數通過） |
 | v0.4.3 | 自主優化第三批（versionCode 19）：行程比較（`TripCompareActivity`＋`OverlayChartView`＋`AnalyticsEngine.compare/overlaySpeed`）；HTML 行車報告（`ReportEngine`＋儀表板「匯出報告」，含月度彙總表）；行程明細顯示停留次數與時間（`TripAnalyzer` 接入 TripActivity）；LLM 串流輸出（`LlmClient.chatStream/parseSseChunk`，AI 解讀即時逐字顯示）；模型服務預設範例（NVIDIA NIM／Ollama／LM Studio／Groq，設定頁一鍵填入）；新增 16 個單元測試（比較／疊圖／月度彙總／報告／SSE 解析／預設清單，總計 347 例全數通過） |
 | v0.4.2 | 自主優化第二批（versionCode 18）：備份加密（PBKDF2 + AES/GCM，密碼保護；匯出可排除授權金鑰／API Key，匯入自動偵測加密並提示密碼）；權限最小化（移除 `MANAGE_EXTERNAL_STORAGE` 與 `WRITE_EXTERNAL_STORAGE`，LOG 只讀 App 專屬目錄）；儀表板自訂日期區間（DatePicker 起訖）；加油紀錄功能（`FuelLogStore` + `FuelLogActivity`，滿油箱區間實測 L/100km 與趨勢圖）；行程停留點偵測引擎（`TripAnalyzer`）；新增 21 個單元測試（BackupCrypto／FuelLogStore／TripAnalyzer／自訂區間篩選，總計 331 例全數通過） |
 | v0.4.1 | 自主優化第一批（versionCode 17）：新增 GitHub Actions CI（lint／test／debug APK／tag 發 Release）；憑證外部化（GitHub token 與 LLM key 改由 `-P` 或環境變數注入 BuildConfig，移除原始碼內嵌）；LOG 上傳前敏感資料遮罩（VIN／座標／token／授權金鑰）；行程關聯車輛（`TripSummary.vehicleId`）；儀表板新增車輛篩選與 CSV 匯出；AI 結果快取＋離線規則合併顯示；純函數抽取與 43 個新單元測試（FuelCalibration／LeafBatteryStore／MaintenanceStore／LogRedactor／LlmCache／BackupStore round-trip／TripRecorder vehicleId／AnalyticsEngine，總計 310 例全數通過） |

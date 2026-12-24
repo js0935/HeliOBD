@@ -27,6 +27,11 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- AI 診斷（LLM）需連線使用者設定的 API 端點 -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 語音輸入症狀（SpeechRecognizer） -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- 前景服務：OBD 連線期間維持行程錄製（connectedDevice 類型） -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
 
     <uses-feature
         android:name="android.hardware.bluetooth"
@@ -79,6 +84,11 @@
         <activity
             android:name=".ui.TripCompareActivity"
             android:exported="false" />
+
+        <service
+            android:name=".elm.ObdForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
         <activity
             android:name=".ui.CompareActivity"
             android:exported="false" />

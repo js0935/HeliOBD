@@ -77,6 +77,18 @@
             android:text="@string/pid_import_csp"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/btn_pid_templates"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_button"
+            android:text="@string/pid_templates"
+            android:textColor="@color/primary"
+            android:textSize="14sp" />
     </LinearLayout>
 
     <ScrollView

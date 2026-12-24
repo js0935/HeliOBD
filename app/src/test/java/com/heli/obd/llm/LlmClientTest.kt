@@ -120,6 +120,46 @@ class LlmClientTest {
         assertEquals(null, LlmClient.parseSseChunk("""data: {"choices":[{"delta":{"content":""}}]}"""))
     }
 
+    // ===== buildChatBody / chatWithHistory =====
+
+    @Test
+    fun `buildChatBody 產生角色與內容陣列與 stream 旗標`() {
+        val body = LlmClient.buildChatBody(
+            model = "m1",
+            messages = listOf(
+                LlmClient.Message("system", "sys"),
+                LlmClient.Message("user", "q1"),
+                LlmClient.Message("assistant", "a1"),
+                LlmClient.Message("user", "q2"),
+            ),
+            stream = true,
+        )
+        assertEquals("m1", body.getString("model"))
+        assertEquals(true, body.getBoolean("stream"))
+        val messages = body.getJSONArray("messages")
+        assertEquals(4, messages.length())
+        assertEquals("system", messages.getJSONObject(0).getString("role"))
+        assertEquals("sys", messages.getJSONObject(0).getString("content"))
+        assertEquals("assistant", messages.getJSONObject(2).getString("role"))
+        assertEquals("q2", messages.getJSONObject(3).getString("content"))
+    }
+
+    @Test
+    fun `chatWithHistory 空歷史拋出 LlmException`() {
+        val ex = assertThrows(LlmClient.LlmException::class.java) {
+            LlmClient.chatWithHistory(config(), emptyList())
+        }
+        assertEquals("對話歷史不可為空", ex.message)
+    }
+
+    @Test
+    fun `chatWithHistory 無效設定先拋出設定錯誤`() {
+        val ex = assertThrows(LlmClient.LlmException::class.java) {
+            LlmClient.chatWithHistory(config(apiKey = ""), emptyList())
+        }
+        assertEquals("API 金鑰不可為空", ex.message)
+    }
+
     // ===== buildDiagnosisPrompt =====
 
     @Test
