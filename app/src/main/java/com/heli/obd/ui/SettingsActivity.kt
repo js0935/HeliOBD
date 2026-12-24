@@ -32,6 +32,7 @@ import com.heli.obd.MainActivity
 import com.heli.obd.R
 import com.heli.obd.backup.BackupCrypto
 import com.heli.obd.backup.BackupStore
+import com.heli.obd.backup.WebDavClient
 import com.heli.obd.elm.BtPermissions
 import com.heli.obd.elm.DtcUpdater
 import com.heli.obd.elm.ObdLog
@@ -68,6 +69,10 @@ class SettingsActivity : BaseActivity(), ObdManager.Listener {
     private lateinit var llmBaseUrlField: EditText
     private lateinit var llmApiKeyField: EditText
     private lateinit var llmModelField: EditText
+    private lateinit var webdavUrlField: EditText
+    private lateinit var webdavUserField: EditText
+    private lateinit var webdavPassField: EditText
+    private lateinit var webdavAutoCheck: CheckBox
 
     private val exportBackupLauncher =
         registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -116,6 +121,19 @@ class SettingsActivity : BaseActivity(), ObdManager.Listener {
         llmApiKeyField.setText(llm.apiKey)
         llmModelField.setText(llm.model)
         findViewById<Button>(R.id.btn_llm_preset).setOnClickListener { pickLlmPreset() }
+
+        webdavUrlField = findViewById(R.id.settings_webdav_url)
+        webdavUserField = findViewById(R.id.settings_webdav_user)
+        webdavPassField = findViewById(R.id.settings_webdav_pass)
+        webdavAutoCheck = findViewById(R.id.settings_webdav_auto)
+        webdavPassField.transformationMethod =
+            android.text.method.PasswordTransformationMethod.getInstance()
+        val webdav = WebDavClient.load(this)
+        webdavUrlField.setText(webdav.baseUrl)
+        webdavUserField.setText(webdav.user)
+        webdavPassField.setText(webdav.pass)
+        webdavAutoCheck.isChecked = webdav.autoBackup
+        findViewById<Button>(R.id.btn_webdav_backup).setOnClickListener { webdavBackupNow() }
 
         connectBtn.setOnClickListener { ensurePermissionAndConnect() }
         disconnectBtn.setOnClickListener {
@@ -540,7 +558,55 @@ class SettingsActivity : BaseActivity(), ObdManager.Listener {
             .show()
     }
 
+    private fun saveWebDavConfig() {
+        WebDavClient.save(
+            this,
+            WebDavClient.Config(
+                baseUrl = webdavUrlField.text.toString(),
+                user = webdavUserField.text.toString(),
+                pass = webdavPassField.text.toString(),
+                autoBackup = webdavAutoCheck.isChecked,
+            ),
+        )
+    }
+
+    private fun webdavBackupNow() {
+        saveWebDavConfig()
+        val cfg = WebDavClient.load(this)
+        if (!WebDavClient.isConfigured(cfg)) {
+            Toast.makeText(this, R.string.webdav_not_configured, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val btn = findViewById<Button>(R.id.btn_webdav_backup)
+        val busy = BusyUi.mark(btn, getString(R.string.webdav_uploading))
+        lifecycleScope.launch {
+            try {
+                val error = withContext(Dispatchers.IO) {
+                    val plain = BackupStore.export(this@SettingsActivity)
+                    val content = if (cfg.pass.isNotEmpty()) {
+                        BackupCrypto.encrypt(plain, cfg.pass)
+                    } else {
+                        plain
+                    }
+                    WebDavClient.upload(cfg, content)
+                }
+                if (error == null) {
+                    Toast.makeText(this@SettingsActivity, R.string.webdav_backup_ok, Toast.LENGTH_LONG).show()
+                } else {
+                    Toast.makeText(
+                        this@SettingsActivity,
+                        getString(R.string.webdav_backup_failed, error),
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+            } finally {
+                busy.done()
+            }
+        }
+    }
+
     private fun save() {
+        saveWebDavConfig()
         val cmds = elmCmdsField.text.toString().trim()
         getSharedPreferences(ObdManager.PREFS, MODE_PRIVATE)
             .edit { putString(ObdManager.KEY_ELM_CMDS, cmds) }

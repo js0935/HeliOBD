@@ -158,6 +158,17 @@
     <string name="uds_result_ok">成功：%1$s</string>
     <string name="uds_result_fail">失敗：%1$s</string>
     <string name="uds_log_line">%1$s · %2$s → %3$s · %4$s</string>
+    <string name="settings_webdav_label">WebDAV 雲端備份</string>
+    <string name="settings_webdav_desc">以 WebDAV（Nextcloud／自架）上傳備份；密碼非空時備份以該密碼加密</string>
+    <string name="webdav_url_hint">WebDAV 資料夾 URL（例 https://dav.example.com/backup）</string>
+    <string name="webdav_user_hint">使用者名稱（可留空）</string>
+    <string name="webdav_pass_hint">密碼（同時作為備份加密密碼）</string>
+    <string name="webdav_auto_label">行程結束後自動上傳備份</string>
+    <string name="webdav_backup_now">立即上傳備份</string>
+    <string name="webdav_not_configured">請先設定 WebDAV URL</string>
+    <string name="webdav_uploading">上傳中…</string>
+    <string name="webdav_backup_ok">已上傳到 WebDAV</string>
+    <string name="webdav_backup_failed">WebDAV 上傳失敗：%1$s</string>
     <string name="feat_desc_multi_car">一台裝置管理多台愛車</string>
 
     <!-- 授權 -->

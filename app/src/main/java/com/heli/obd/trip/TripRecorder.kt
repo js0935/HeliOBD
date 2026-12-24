@@ -11,8 +11,12 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
 import androidx.core.content.ContextCompat
+import com.heli.obd.backup.BackupCrypto
+import com.heli.obd.backup.BackupStore
+import com.heli.obd.backup.WebDavClient
 import com.heli.obd.elm.ObdManager
 import com.heli.obd.vehicles.VehicleStore
+import kotlin.concurrent.thread
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -94,6 +98,7 @@ class TripRecorder(private val context: Context, private val obd: ObdManager) {
     private var fuelRateCount = 0
     private var idleTimeSec = 0
     private var vehicleId: Long? = null
+    private var idleSinceMs = 0L
 
     private val samples = ArrayDeque<Sample>()
     private var listener: ObdManager.Listener? = null
@@ -144,11 +149,10 @@ class TripRecorder(private val context: Context, private val obd: ObdManager) {
     private fun liveAvgSpeed(): Double =
         if (sampleCount > 0) speedSum.toDouble() / sampleCount else 0.0
 
-    fun start() {
-        if (recording) return
-        recording = true
-        startTime = System.currentTimeMillis()
-        lastSampleTime = startTime
+    /** 重置目前行程累計（不改動錄製狀態與 listener） */
+    private fun resetAccumulators(now: Long) {
+        startTime = now
+        lastSampleTime = now
         distanceM = 0.0
         maxSpeed = 0
         speedSum = 0L
@@ -161,8 +165,22 @@ class TripRecorder(private val context: Context, private val obd: ObdManager) {
         fuelRateSum = 0.0
         fuelRateCount = 0
         idleTimeSec = 0
+        idleSinceMs = 0L
         vehicleId = VehicleStore(context).currentId()
         samples.clear()
+    }
+
+    fun start() {
+        if (recording) return
+        val now = System.currentTimeMillis()
+        if (listener != null) {
+            // 自動偵測監聽器仍在（前一趟因靜止自動結束）：直接開始新行程
+            recording = true
+            resetAccumulators(now)
+            return
+        }
+        recording = true
+        resetAccumulators(now)
         lastLocation = null
         startGps()
 
@@ -170,8 +188,18 @@ class TripRecorder(private val context: Context, private val obd: ObdManager) {
             override fun onStateChanged(state: ObdManager.State) {}
 
             override fun onLiveData(data: ObdManager.LiveData) {
-                if (!recording) return
                 val now = System.currentTimeMillis()
+                val rawSpeed = data.speed ?: 0
+                if (!recording) {
+                    // 自動行程偵測：停止後再次移動即開始新行程
+                    if (shouldAutoStart(recording, rawSpeed)) {
+                        recording = true
+                        resetAccumulators(now)
+                        if (locationManager == null) startGps()
+                    } else {
+                        return
+                    }
+                }
                 val dtSec = (now - lastSampleTime) / 1000.0
                 lastSampleTime = now
 
@@ -234,6 +262,19 @@ class TripRecorder(private val context: Context, private val obd: ObdManager) {
                 if (samples.size > MAX_SAMPLES) {
                     samples.removeFirst()
                 }
+
+                // 自動行程偵測：連續靜止達門檻即結束並儲存本趟行程（保留監聽器等待下次移動）
+                if (speed == 0) {
+                    if (idleSinceMs == 0L) {
+                        idleSinceMs = now
+                    } else if (shouldAutoStop(idleSinceMs, now, AUTO_STOP_IDLE_MS)) {
+                        finalizeTrip(now)
+                        recording = false
+                        idleSinceMs = 0L
+                    }
+                } else {
+                    idleSinceMs = 0L
+                }
             }
         }
         listener = l
@@ -247,7 +288,11 @@ class TripRecorder(private val context: Context, private val obd: ObdManager) {
         listener?.let { obd.removeListener(it) }
         listener = null
         stopGps()
+        return finalizeTrip(System.currentTimeMillis())
+    }
 
+    /** 依目前累計建立摘要並儲存；無樣本回傳 null */
+    private fun finalizeTrip(endMs: Long): TripSummary? {
         if (sampleCount == 0) return null
         val avgSpeed = speedSum.toDouble() / sampleCount
         val distanceKm = distanceM / 1000.0
@@ -255,8 +300,8 @@ class TripRecorder(private val context: Context, private val obd: ObdManager) {
         val summary = TripSummary(
             id = startTime,
             startTime = startTime,
-            endTime = System.currentTimeMillis(),
-            durationSec = ((System.currentTimeMillis() - startTime) / 1000).toInt(),
+            endTime = endMs,
+            durationSec = ((endMs - startTime) / 1000).toInt(),
             distanceKm = distanceKm,
             maxSpeed = maxSpeed,
             avgSpeedKmh = avgSpeed,
@@ -273,7 +318,25 @@ class TripRecorder(private val context: Context, private val obd: ObdManager) {
             vehicleId = vehicleId,
         )
         save(summary)
+        maybeAutoCloudBackup()
         return summary
+    }
+
+    /** 若已開啟 WebDAV 自動備份，於背景上傳目前備份（密碼非空時加密） */
+    private fun maybeAutoCloudBackup() {
+        val cfg = WebDavClient.load(context)
+        if (!cfg.autoBackup || !WebDavClient.isConfigured(cfg)) return
+        thread(name = "heliobd-webdav-backup") {
+            runCatching {
+                val plain = BackupStore.export(context)
+                val content = if (cfg.pass.isNotEmpty()) {
+                    BackupCrypto.encrypt(plain, cfg.pass)
+                } else {
+                    plain
+                }
+                WebDavClient.upload(cfg, content)
+            }
+        }
     }
 
     fun loadTrips(): List<TripSummary> =
@@ -343,6 +406,20 @@ class TripRecorder(private val context: Context, private val obd: ObdManager) {
     companion object {
         private const val MAX_SAMPLES = 30000
         private const val MAX_SAVED_SAMPLES = 5000
+
+        /** 自動行程偵測：連續靜止達此毫秒數即結束本趟行程 */
+        const val AUTO_STOP_IDLE_MS = 5 * 60_000L
+
+        /** 純函數：是否應自動結束行程（連續靜止時間達門檻） */
+        fun shouldAutoStop(
+            idleSinceMs: Long,
+            nowMs: Long,
+            thresholdMs: Long = AUTO_STOP_IDLE_MS,
+        ): Boolean = idleSinceMs > 0L && nowMs - idleSinceMs >= thresholdMs
+
+        /** 純函數：是否應在非錄製狀態下因車輛移動自動開始新行程 */
+        fun shouldAutoStart(recording: Boolean, speed: Int): Boolean =
+            !recording && speed > 0
 
         /** 依平均速度查表估算油耗（L/100km） */
         fun fuelRateLookup(avgSpeedKmh: Double): Double = when {

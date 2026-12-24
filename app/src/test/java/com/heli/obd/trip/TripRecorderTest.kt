@@ -1,6 +1,7 @@
 package com.heli.obd.trip
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -174,5 +175,24 @@ class TripRecorderTest {
         val legacy = """{"id":1,"start":1000,"end":2000,"durationSec":1,"distanceKm":0.1,"maxSpeed":50,"avgSpeedKmh":30.0,"maxRpm":4000,"avgRpm":2000.0,"avgCoolant":85.0,"samples":10}"""
         val decoded = TripRecorder.decodeSummary(legacy)
         assertEquals(null, decoded.vehicleId)
+    }
+
+    // ===== 自動行程偵測（純函數） =====
+
+    @Test
+    fun `shouldAutoStop 連續靜止達門檻才觸發`() {
+        val threshold = TripRecorder.AUTO_STOP_IDLE_MS
+        assertFalse(TripRecorder.shouldAutoStop(0L, threshold, threshold))
+        assertFalse(TripRecorder.shouldAutoStop(1000L, 1000L + threshold - 1, threshold))
+        assertTrue(TripRecorder.shouldAutoStop(1000L, 1000L + threshold, threshold))
+        assertTrue(TripRecorder.shouldAutoStop(1000L, 1000L + threshold + 5000, threshold))
+    }
+
+    @Test
+    fun `shouldAutoStart 非錄製中且車輛移動才觸發`() {
+        assertTrue(TripRecorder.shouldAutoStart(recording = false, speed = 1))
+        assertTrue(TripRecorder.shouldAutoStart(recording = false, speed = 60))
+        assertFalse(TripRecorder.shouldAutoStart(recording = false, speed = 0))
+        assertFalse(TripRecorder.shouldAutoStart(recording = true, speed = 60))
     }
 }

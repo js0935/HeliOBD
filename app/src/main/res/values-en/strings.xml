@@ -160,6 +160,17 @@
     <string name="uds_result_ok">Success: %1$s</string>
     <string name="uds_result_fail">Failed: %1$s</string>
     <string name="uds_log_line">%1$s · %2$s → %3$s · %4$s</string>
+    <string name="settings_webdav_label">WebDAV Cloud Backup</string>
+    <string name="settings_webdav_desc">Upload backups via WebDAV (Nextcloud / self-hosted). If password is set, backups are encrypted with it.</string>
+    <string name="webdav_url_hint">WebDAV folder URL (e.g. https://dav.example.com/backup)</string>
+    <string name="webdav_user_hint">Username (optional)</string>
+    <string name="webdav_pass_hint">Password (also used to encrypt backups)</string>
+    <string name="webdav_auto_label">Auto-upload backup after each trip</string>
+    <string name="webdav_backup_now">Upload backup now</string>
+    <string name="webdav_not_configured">Set the WebDAV URL first</string>
+    <string name="webdav_uploading">Uploading…</string>
+    <string name="webdav_backup_ok">Uploaded to WebDAV</string>
+    <string name="webdav_backup_failed">WebDAV upload failed: %1$s</string>
     <string name="feat_desc_multi_car">Manage multiple bikes on one device</string>
 
     <!-- License -->

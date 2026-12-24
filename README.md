@@ -55,7 +55,7 @@ HeliOBD 是一套專為汽機車維修與車主設計的 OBD-II 診斷工具，�
 | 數據錄製 / 回放 | 錄製行車數據（JSON/CSV）並回放曲線 |
 | 數據曲線 | 即時曲線圖，多參數同步顯示 |
 | 數據對比 | 多筆數據對比，掌握車輛狀態趨勢 |
-| 行程回顧 | 完整記錄每次旅程（GPS 軌跡、油耗估算、CSV 匯出） |
+| 行程回顧 | 完整記錄每次旅程（GPS 軌跡、油耗估算、CSV 匯出）；自動行程偵測：連續靜止 5 分鐘自動結束本趟行程，再次移動自動開始新行程 |
 | 數據分析儀表板 | 行程 KPI 彙總（行程數／總里程／總時長／平均油耗／平均與最高速度／怠速占比）、時間範圍篩選（全部／7／30／90 天／自訂日期區間）、車輛篩選、里程／油耗指標切換、每日趨勢長條圖與 CSV 匯出分享 |
 | 加油紀錄 | 記錄每次加油（里程表、油量、單價、是否加滿），以滿油箱區間計算實測 L/100km 並顯示趨勢長條圖與加權平均油耗 |
 | 行程比較 | 選擇 A／B 兩趟行程，並列主要指標與差值（B−A），並以疊圖顯示正規化速度曲線 |
@@ -96,6 +96,7 @@ HeliOBD 是一套專為汽機車維修與車主設計的 OBD-II 診斷工具，�
 | 自動更新 | 主畫面更新卡片常駐顯示版本狀態；啟動與每日背景檢查 GitHub 新版，一鍵下載安裝（含「安裝未知來源」權限引導；設定頁可關閉自動檢查） |
 | 斷線自動重連 | 藍牙意外斷線時自動重新連線上次裝置（最多 3 次；設定頁可關閉） |
 | OBD 診斷記錄 | 連線期間的指令與回應自動寫入 log 檔（最多 50 個，超過刪最舊），排除通訊問題用；斷線時自動上傳到 GitHub Issues（設定頁可關閉） |
+| WebDAV 雲端備份 | 設定頁填入 WebDAV 資料夾 URL／帳密（密碼非空時備份以該密碼加密），可「立即上傳」或勾選「行程結束後自動上傳」 |
 
 ---
 
@@ -204,7 +205,8 @@ app/src/main/java/com/heli/obd/
 │   └── TripAnalyzer.kt     行程停留點偵測（連續車速 0 達門檻；純 JVM）
 ├── backup/                 設定備份
 │   ├── BackupStore.kt      全資料備份 / 還原（SharedPreferences + 檔案 + trips/datalog/charts 目錄，v2；可排除敏感資料）
-│   └── BackupCrypto.kt     備份加密（PBKDF2 + AES/GCM，密碼保護信封）
+│   ├── BackupCrypto.kt     備份加密（PBKDF2 + AES/GCM，密碼保護信封）
+│   └── WebDavClient.kt     WebDAV 雲端備份（HTTP PUT + Basic 認證，可自動上傳）
 ├── diag/                   診斷引擎
 │   ├── DiagnosisEngine.kt  AI 診斷規則引擎
 │   └── HealthCheckEngine.kt 健康檢查評分引擎（綠 / 黃 / 紅）
@@ -251,7 +253,7 @@ app/src/main/java/com/heli/obd/
 ├── scoring/                駕駛評分
 │   └── DrivingScoreEngine.kt 騎乘風格評分引擎
 ├── trip/                   行程記錄
-│   ├── TripRecorder.kt     JSON 儲存 + GPS 軌跡 + 油耗估算 + CSV 匯出 + 車輛關聯
+│   ├── TripRecorder.kt     JSON 儲存 + GPS 軌跡 + 油耗估算 + CSV 匯出 + 車輛關聯 + 自動行程偵測（靜止 5 分鐘切分）
 │   ├── FuelLogStore.kt     加油紀錄與實測油耗趨勢（files/fuel_log.json）
 │   └── FuelCalibration.kt  加油校準
 ├── vehicles/               多車管理
@@ -332,13 +334,13 @@ app/src/main/java/com/heli/obd/
 | 項目 | 值 |
 |---|---|
 | 最低 Android | 8.0（API 26） |
-| 目標 Android | 15（API 35）；編譯 SDK 16（API 36） |
+| 目標 Android | 16（API 36）；編譯 SDK 16（API 36） |
 | 語言 | Kotlin（JVM 17） |
 | 藍牙 | ELM327 相容轉接器（SPP） |
 | 通訊 | 標準 OBD-II Mode 01/02/03/05/06/08/0A + AT 指令（OBD 終端機支援 UDS） |
 | 資料庫 | SQLite（assets 打包，28,000+ 筆 DTC 定義）＋ JSON（車廠/車型對照表） |
-| 依賴 | core-ktx 1.17、appcompat 1.8、constraintlayout 2.2.2、lifecycle 2.11.1、core-splashscreen 1.2、work-runtime-ktx 2.12.0 |
-| 狀態 | 0 errors / 2 warnings（詳見下節；剩餘皆為刻意保留） |
+| 依賴 | Gradle 版本目錄（`gradle/libs.versions.toml`）：core-ktx 1.17、appcompat 1.8、constraintlayout 2.2.2、lifecycle 2.11.1、core-splashscreen 1.2、work-runtime-ktx 2.12.0；AGP 8.9.3 |
+| 狀態 | 0 errors / 6 warnings（2 類，版本目錄下各重複 3 次；詳見下節，皆為刻意保留） |
 
 ---
 
@@ -375,13 +377,14 @@ app/src/main/java/com/heli/obd/
 | **UseKtx** | **32** | 全面套用 AndroidX KTX：`SharedPreferences.edit {}`、`View.isVisible`、`String.toUri`、`createBitmap`、`ViewGroup.isNotEmpty` |
 | **UnusedResources** | **6** | 移除已被自動上傳取代的舊 `log_*` 字串（zh / en 各 6 筆） |
 | **NestedWeights** | **1** | `activity_obd_monitor.xml` 完整顯示區改為 `ConstraintLayout` 垂直 chain（權重 3:1:1:2），消除最後一個巢狀權重 |
+| **OldTargetApi** | **1** | `targetSdk` 35 → 36（搭配 `compileSdk 36`） |
 
-### 剩餘警告（2，評估保留）
+### 剩餘警告（2 類，評估保留）
 
 | Lint 檢查 | 數量 | 說明 |
 |---|---|---|
-| GradleDependency | 1 | `core-ktx 1.17.0` → `1.20.0` 需 AGP 9.1 + compileSdk 37（大版本工具鏈遷移），鎖定現行版本以保車機場域穩定（lifecycle 已升至 2.11.1、work-runtime-ktx 已升至 2.12.0） |
-| OldTargetApi | 1 | `targetSdk 35` 刻意維持（低於最新），避免車機場域無預期的運行行為變化；配合 `compileSdk 36` 使用新 API 但不上調運行目標 |
+| AndroidGradlePluginVersion | 3 | AGP 8.9.3 有 9.5.3 大版本可升；版本目錄下重複回報 3 次，大版本工具鏈遷移（含 compileSdk 37）留待後續 |
+| GradleDependency | 3 | `core-ktx 1.17.0` → `1.20.0` 需 AGP 9.1 + compileSdk 37（大版本工具鏈遷移），鎖定現行版本以保車機場域穩定（lifecycle 已升至 2.11.1、work-runtime-ktx 已升至 2.12.0）；版本目錄下重複回報 3 次 |
 
 App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選擇性套用：
 
@@ -395,6 +398,7 @@ App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選�
 
 | 版本 | 內容 |
 |---|---|
+| v0.4.7 | 自主優化第七批（versionCode 23）：自動行程偵測（`TripRecorder` 連續靜止 5 分鐘自動結束並儲存行程、再次移動自動開始新行程，`shouldAutoStop/shouldAutoStart` 純函數）；WebDAV 雲端備份（`WebDavClient` PUT＋Basic 認證，設定頁 URL／帳密／自動上傳，密碼非空時以該密碼加密備份，行程結束自動上傳）；工具鏈現代化（Gradle 版本目錄 `gradle/libs.versions.toml`、AGP 8.9.3、targetSdk 36）；新增 6 個單元測試（WebDavClient 4、自動行程判定 2，總計 383 例全數通過） |
 | v0.4.6 | 自主優化第六批（versionCode 22）：UDS 自訂 DID 面板（`UdsActivity`＋`UdsHelper`：22 讀取／2E 寫入、二次確認、NRC 中文說明、指令紀錄）；獨立 Web 儀表板加入 PWA（`manifest.webmanifest`＋`sw.js` 離線快取）；新增 11 個單元測試（UdsHelper 指令組裝／回應解析／NRC，總計 377 例全數通過） |
 | v0.4.5 | 自主優化第五批（versionCode 21）：DTC 資料庫線上更新（`DtcUpdater` 從 GitHub Release 下載 `dtc_codes.db`、SQLite 檔頭驗證、`DtcDatabase` 優先採用更新版、設定頁按鈕）；主畫面功能搜尋列（即時篩選 37 個入口）；Quick Settings 磚（`HelioTileService`，顯示連線狀態、點擊開即時數據）；桌面小工具（`HelioWidgetProvider`，顯示 RPM／車速／水溫／電壓）；todo-api 新增 JSON 檔持久化（`TODO_DATA_FILE`，5 個持久化測試）；新增 5 個單元測試（DtcUpdater 解析與檔頭驗證，總計 366 例全數通過） |
 | v0.4.4 | 自主優化第四批（versionCode 20）：AI 多輪追問（`LlmClient.chatWithHistory/buildChatBody`、對話歷史、結果卡下方追問列）；語音輸入症狀（`RECORD_AUDIO`＋SpeechRecognizer＋`VoiceSymptomParser` 中文關鍵字與 DTC 解析）；前景服務背景錄製（`ObdForegroundService`，連線啟動／斷線停止）；PID 範本庫（`PidTemplates` 12 組常用公式＋自訂 PID 頁「範本」批次匯入）；修復 CSP 批次匯入 ID 重複導致只存一筆的 bug；新增 14 個單元測試（VoiceSymptomParser／PidTemplates／對話 body，總計 361 例全數通過） |
