@@ -193,6 +193,37 @@ class AnalyticsEngineTest {
         assertEquals(listOf(recentV1), result)
     }
 
+    // ===== 自訂日期區間 =====
+
+    @Test
+    fun `filter 套用自訂起訖時間（含端點）`() {
+        val day = AnalyticsEngine.DAY_MS
+        val t1 = trip(id = 1, start = 100 * day)
+        val t2 = trip(id = 2, start = 101 * day)
+        val t3 = trip(id = 3, start = 102 * day)
+        val all = listOf(t1, t2, t3)
+        val result = AnalyticsEngine.filter(
+            all, rangeDays = 0, nowMs = 200 * day,
+            fromMs = 101 * day, toMs = 101 * day + day - 1,
+        )
+        assertEquals(listOf(t2), result)
+        assertEquals(listOf(t1, t2), AnalyticsEngine.filter(all, 0, 200 * day, fromMs = 100 * day, toMs = 101 * day + 5))
+        assertEquals(all, AnalyticsEngine.filter(all, 0, 200 * day, fromMs = null, toMs = null))
+    }
+
+    @Test
+    fun `filter 自訂區間與車輛篩選同時生效`() {
+        val day = AnalyticsEngine.DAY_MS
+        val t1 = trip(id = 1, start = 100 * day, vehicleId = 11L)
+        val t2 = trip(id = 2, start = 101 * day, vehicleId = 11L)
+        val t3 = trip(id = 3, start = 101 * day, vehicleId = 22L)
+        val result = AnalyticsEngine.filter(
+            listOf(t1, t2, t3), 0, 200 * day,
+            vehicleId = 11L, fromMs = 101 * day, toMs = 102 * day,
+        )
+        assertEquals(listOf(t2), result)
+    }
+
     // ===== CSV 匯出 =====
 
     @Test

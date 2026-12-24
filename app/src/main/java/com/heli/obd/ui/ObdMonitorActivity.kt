@@ -1,4 +1,4 @@
-/*
+﻿/*
  * 軟體屬名：禾秝軟體開發團隊
  * 代碼：洪俊士
  * 版本：1.0.0
@@ -182,7 +182,7 @@ class ObdMonitorActivity : BaseActivity(), ObdManager.Listener {
         if (BtPermissions.hasAll(this)) {
             pickDevice()
         } else {
-            requestPermissions(BtPermissions.required() + BtPermissions.storage(), REQ_BT_PERMISSION)
+            requestPermissions(BtPermissions.required(), REQ_BT_PERMISSION)
         }
     }
 

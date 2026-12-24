@@ -21,6 +21,13 @@ import java.io.File
 object BackupStore {
 
     const val VERSION = 2
+    const val IMPORT_ERR_INVALID = -1
+    const val IMPORT_ERR_PASSWORD = -2
+
+    /** 排除敏感資料時略過的 SharedPreferences 名稱 */
+    private const val LICENSE_PREFS = "obd_license_store"
+    /** 排除敏感資料時自 obd_prefs 移除的金鑰 */
+    private val SENSITIVE_KEYS = setOf("llm_api_key", "github_token")
 
     private val PREFS_NAMES = listOf(
         "obd_prefs",
@@ -56,12 +63,19 @@ object BackupStore {
         val dirs: Map<String, Map<String, String>>,
     )
 
-    /** 產生備份 JSON 字串。 */
-    fun export(context: Context): String {
+    /** 產生備份 JSON 字串；excludeSecrets = true 時排除授權金鑰與 API Key */
+    fun export(context: Context, excludeSecrets: Boolean = false): String {
         val prefs = mutableMapOf<String, Map<String, Any?>>()
         PREFS_NAMES.forEach { name ->
+            if (excludeSecrets && name == LICENSE_PREFS) return@forEach
             val all = context.getSharedPreferences(name, Context.MODE_PRIVATE).all
-            if (all.isNotEmpty()) prefs[name] = all
+            if (all.isNotEmpty()) {
+                prefs[name] = if (excludeSecrets) {
+                    all.filterKeys { it !in SENSITIVE_KEYS }
+                } else {
+                    all
+                }
+            }
         }
 
         val files = mutableMapOf<String, String>()
@@ -88,10 +102,17 @@ object BackupStore {
 
     /**
      * 從備份 JSON 還原。回傳成功還原的項目數；
-     * JSON 格式錯誤或備份版本高於目前支援版本時回傳 -1。
+     * 加密備份需提供正確密碼，否則回傳 [IMPORT_ERR_PASSWORD]；
+     * JSON 格式錯誤或備份版本高於目前支援版本時回傳 [IMPORT_ERR_INVALID]。
      */
-    fun import(context: Context, json: String): Int {
-        val parsed = parseBackup(json) ?: return -1
+    fun import(context: Context, json: String, password: String? = null): Int {
+        val plain = if (BackupCrypto.isEncrypted(json)) {
+            if (password.isNullOrEmpty()) return IMPORT_ERR_PASSWORD
+            BackupCrypto.decrypt(json, password) ?: return IMPORT_ERR_PASSWORD
+        } else {
+            json
+        }
+        val parsed = parseBackup(plain) ?: return IMPORT_ERR_INVALID
         var restored = 0
 
         parsed.prefs.forEach { (name, entries) ->

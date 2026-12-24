@@ -1,4 +1,4 @@
-/*
+﻿/*
  * 軟體屬名：禾秝軟體開發團隊
  * 代碼：洪俊士
  * 版本：1.0.0
@@ -14,7 +14,9 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.View
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,6 +30,7 @@ import com.heli.obd.App
 import com.heli.obd.BaseActivity
 import com.heli.obd.MainActivity
 import com.heli.obd.R
+import com.heli.obd.backup.BackupCrypto
 import com.heli.obd.backup.BackupStore
 import com.heli.obd.elm.BtPermissions
 import com.heli.obd.elm.ObdLog
@@ -175,19 +178,6 @@ class SettingsActivity : BaseActivity(), ObdManager.Listener {
     // ===== LOG 管理 =====
 
     private fun shareLog() {
-        android.util.Log.d("HeliOBD", "shareLog() called, SDK=${Build.VERSION.SDK_INT}")
-        val file = LogUploader.latestLogFile(this)
-        if (file == null && !LogUploader.hasStoragePermission()) {
-            AlertDialog.Builder(this, R.style.Theme_HeliOBD_Dialog)
-                .setTitle("需要檔案存取權限")
-                .setMessage("為了讀取舊版 LOG 檔案（Download/HeliOBD_LOGS），需要授予「管理所有檔案」權限。\n\n請在設定頁開啟「允許管理所有檔案」。")
-                .setPositiveButton("前往設定") { _, _ ->
-                    LogUploader.requestStoragePermission(this)?.let { startActivity(it) }
-                }
-                .setNegativeButton("取消", null)
-                .show()
-            return
-        }
         doShareLog()
     }
 
@@ -289,7 +279,7 @@ class SettingsActivity : BaseActivity(), ObdManager.Listener {
         if (BtPermissions.hasAll(this)) {
             connectFlow()
         } else {
-            requestPermissions(BtPermissions.required() + BtPermissions.storage(), REQ_BT_PERMISSION)
+            requestPermissions(BtPermissions.required(), REQ_BT_PERMISSION)
         }
     }
 
@@ -535,10 +525,43 @@ class SettingsActivity : BaseActivity(), ObdManager.Listener {
     }
 
     private fun exportBackup(uri: Uri) {
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(16), dp(24), dp(8))
+        }
+        val pwdInput = EditText(this).apply {
+            hint = getString(R.string.backup_password_hint)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            transformationMethod =
+                android.text.method.PasswordTransformationMethod.getInstance()
+            setBackgroundResource(R.drawable.bg_input)
+        }
+        val excludeBox = CheckBox(this).apply {
+            text = getString(R.string.backup_exclude_secrets)
+            setTextColor(getColor(R.color.text_primary))
+        }
+        layout.addView(pwdInput)
+        layout.addView(excludeBox)
+
+        AlertDialog.Builder(this, R.style.Theme_HeliOBD_Dialog)
+            .setTitle(R.string.backup_export_password_title)
+            .setView(layout)
+            .setPositiveButton(R.string.common_ok) { _, _ ->
+                doExportBackup(uri, pwdInput.text.toString(), excludeBox.isChecked)
+            }
+            .setNegativeButton(R.string.common_cancel, null)
+            .show()
+    }
+
+    private fun doExportBackup(uri: Uri, password: String, excludeSecrets: Boolean) {
         val busy = BusyUi.mark(exportBtn, getString(R.string.busy_exporting))
         lifecycleScope.launch {
             try {
-                val json = withContext(Dispatchers.IO) { BackupStore.export(this@SettingsActivity) }
+                val json = withContext(Dispatchers.IO) {
+                    val plain = BackupStore.export(this@SettingsActivity, excludeSecrets)
+                    if (password.isEmpty()) plain else BackupCrypto.encrypt(plain, password)
+                }
                 runCatching {
                     contentResolver.openOutputStream(uri)?.use { out ->
                         out.write(json.toByteArray(Charsets.UTF_8))
@@ -555,36 +578,74 @@ class SettingsActivity : BaseActivity(), ObdManager.Listener {
     }
 
     private fun importBackup(uri: Uri) {
+        lifecycleScope.launch {
+            val text = withContext(Dispatchers.IO) {
+                runCatching {
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        input.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    }
+                }.getOrNull()
+            }
+            if (text.isNullOrBlank()) {
+                Toast.makeText(this@SettingsActivity, R.string.backup_import_failed, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            if (BackupCrypto.isEncrypted(text)) {
+                promptImportPassword(text)
+            } else {
+                applyImport(text, null)
+            }
+        }
+    }
+
+    private fun promptImportPassword(text: String) {
+        val input = EditText(this).apply {
+            hint = getString(R.string.backup_password_hint)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+            transformationMethod =
+                android.text.method.PasswordTransformationMethod.getInstance()
+            setBackgroundResource(R.drawable.bg_input)
+        }
+        AlertDialog.Builder(this, R.style.Theme_HeliOBD_Dialog)
+            .setTitle(R.string.backup_import_password_title)
+            .setView(input)
+            .setPositiveButton(R.string.common_ok) { _, _ ->
+                applyImport(text, input.text.toString())
+            }
+            .setNegativeButton(R.string.common_cancel, null)
+            .show()
+    }
+
+    private fun applyImport(text: String, password: String?) {
         val busy = BusyUi.mark(importBtn, getString(R.string.busy_importing))
         lifecycleScope.launch {
             try {
-                val text = withContext(Dispatchers.IO) {
-                    runCatching {
-                        contentResolver.openInputStream(uri)?.use { input ->
-                            input.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                        }
-                    }.getOrNull()
+                val restored = withContext(Dispatchers.IO) {
+                    BackupStore.import(this@SettingsActivity, text, password)
                 }
-                if (text.isNullOrBlank()) {
-                    Toast.makeText(this@SettingsActivity, R.string.backup_import_failed, Toast.LENGTH_SHORT).show()
-                    return@launch
-                }
-                val restored = withContext(Dispatchers.IO) { BackupStore.import(this@SettingsActivity, text) }
-                if (restored < 0) {
-                    Toast.makeText(this@SettingsActivity, R.string.backup_import_failed, Toast.LENGTH_SHORT).show()
-                } else {
-                    renderState(obd.state)
-                    Toast.makeText(
-                        this@SettingsActivity,
-                        resources.getQuantityString(R.plurals.backup_imported, restored, restored),
-                        Toast.LENGTH_LONG,
-                    ).show()
+                when {
+                    restored == BackupStore.IMPORT_ERR_PASSWORD ->
+                        Toast.makeText(this@SettingsActivity, R.string.backup_wrong_password, Toast.LENGTH_SHORT).show()
+                    restored < 0 ->
+                        Toast.makeText(this@SettingsActivity, R.string.backup_import_failed, Toast.LENGTH_SHORT).show()
+                    else -> {
+                        renderState(obd.state)
+                        Toast.makeText(
+                            this@SettingsActivity,
+                            resources.getQuantityString(R.plurals.backup_imported, restored, restored),
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
                 }
             } finally {
                 busy.done()
             }
         }
     }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
 
     private fun appearanceMode(): String =
         getSharedPreferences(ObdManager.PREFS, MODE_PRIVATE)

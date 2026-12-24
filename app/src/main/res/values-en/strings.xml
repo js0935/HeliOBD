@@ -62,6 +62,7 @@
     <string name="analytics_range_7">7 days</string>
     <string name="analytics_range_30">30 days</string>
     <string name="analytics_range_90">90 days</string>
+    <string name="analytics_range_custom">Custom</string>
     <string name="analytics_metric_distance">Distance</string>
     <string name="analytics_metric_fuel">Fuel</string>
     <string name="analytics_kpi_trips">Trips</string>
@@ -84,6 +85,25 @@
     <string name="analytics_vehicle_none">No vehicle data yet</string>
     <string name="analytics_export">Export CSV</string>
     <string name="analytics_export_chooser">Share analytics data</string>
+    <string name="feat_fuel_log">Fuel Log</string>
+    <string name="feat_desc_fuel_log">Fill-up history and real fuel economy trend</string>
+    <string name="fuel_log_title">Fuel Log</string>
+    <string name="fuel_log_odo_hint">Odometer (km)</string>
+    <string name="fuel_log_liters_hint">Liters (L)</string>
+    <string name="fuel_log_price_hint">Price (per L)</string>
+    <string name="fuel_log_full_tank">Full tank</string>
+    <string name="fuel_log_add">Add</string>
+    <plurals name="fuel_log_summary">
+        <item quantity="one">Avg economy %1$s L/100km · %2$d fill · total %3$s L</item>
+        <item quantity="other">Avg economy %1$s L/100km · %2$d fills · total %3$s L</item>
+    </plurals>
+    <string name="fuel_log_summary_none">Not enough data for average economy</string>
+    <string name="fuel_log_chart_title">Measured economy trend (L/100km)</string>
+    <string name="fuel_log_chart_unit">L/100km</string>
+    <string name="fuel_log_empty">No fuel records yet</string>
+    <string name="fuel_log_invalid">Enter a valid odometer and liters</string>
+    <string name="fuel_log_recent">Recent records</string>
+    <string name="fuel_log_row">%1$s · %2$d km · %3$s L · %4$s per L</string>
     <string name="feat_desc_multi_car">Manage multiple bikes on one device</string>
 
     <!-- License -->
@@ -736,6 +756,11 @@
         <item quantity="other">Restored %1$d items. Restart the app to apply.</item>
     </plurals>
     <string name="backup_import_failed">Backup failed: bad file format</string>
+    <string name="backup_export_password_title">Backup password (optional)</string>
+    <string name="backup_import_password_title">Enter backup password</string>
+    <string name="backup_password_hint">Password (blank = no encryption)</string>
+    <string name="backup_exclude_secrets">Exclude sensitive data (license key / API key)</string>
+    <string name="backup_wrong_password">Wrong password or corrupted backup</string>
 
     <!-- EV Leaf battery health -->
     <string name="feat_leaf_soh">EV Battery Health</string>

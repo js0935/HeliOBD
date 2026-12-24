@@ -8,11 +8,8 @@ package com.heli.obd.elm
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.os.Environment
-import android.provider.Settings
 import androidx.core.content.FileProvider
 import androidx.core.content.edit
-import androidx.core.net.toUri
 import com.heli.obd.BuildConfig
 import org.json.JSONObject
 import java.io.BufferedReader
@@ -27,8 +24,8 @@ import java.util.Locale
 /**
  * LOG 檔案管理：分享與上傳到 GitHub Issues。
  *
- * - 新版 LOG 存於 App 專有外部儲存（getExternalFilesDir/HeliOBD_LOGS）
- * - 舊版 LOG 在 Download/HeliOBD_LOGS，需 MANAGE_EXTERNAL_STORAGE 才能讀取
+ * LOG 存於 App 專屬外部儲存（getExternalFilesDir/HeliOBD_LOGS），
+ * 不需 MANAGE_EXTERNAL_STORAGE 等廣泛權限。
  */
 object LogUploader {
 
@@ -55,33 +52,7 @@ object LogUploader {
     private fun getPrivateLogDir(context: Context): File? =
         context.getExternalFilesDir(null)?.let { File(it, ObdLog.DIR_NAME) }
 
-    private fun getDownloadLogDir(): File? {
-        val dir = File(
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-            ObdLog.DIR_NAME,
-        )
-        return if (dir.exists()) dir else null
-    }
-
-    /** 檢查是否已取得管理所有檔案權限（Android 11+） */
-    fun hasStoragePermission(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            Environment.isExternalStorageManager()
-        } else {
-            true
-        }
-    }
-
-    /** 前往設定頁請求管理所有檔案權限（Android 11+） */
-    fun requestStoragePermission(context: Context): Intent? {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            return Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                "package:${context.packageName}".toUri())
-        }
-        return null
-    }
-
-    /** 取得最新 LOG 檔案：優先私有目錄，fallback 查 Download/HeliOBD_LOGS */
+    /** 取得最新 LOG 檔案（App 專屬外部目錄，免額外權限） */
     fun latestLogFile(context: Context): File? {
         val dir = getPrivateLogDir(context)
         if (dir != null && dir.exists()) {
@@ -89,17 +60,6 @@ object LogUploader {
                 ?.maxByOrNull { it.lastModified() }
             if (f != null) return f
         }
-
-        if (hasStoragePermission()) {
-            val dDir = getDownloadLogDir()
-            if (dDir != null) {
-                val f = dDir.listFiles { file ->
-                    file.isFile && (file.name.endsWith(".log") || file.name.endsWith(".log.txt"))
-                }?.maxByOrNull { it.lastModified() }
-                if (f != null) return f
-            }
-        }
-
         return null
     }
 

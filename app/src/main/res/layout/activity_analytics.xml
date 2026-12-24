@@ -96,6 +96,19 @@
             android:text="@string/analytics_range_90"
             android:textColor="@color/text_primary"
             android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btn_range_custom"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_card"
+            android:minWidth="0dp"
+            android:text="@string/analytics_range_custom"
+            android:textColor="@color/text_primary"
+            android:textSize="13sp" />
     </LinearLayout>
 
     <!-- 圖表指標切換 -->

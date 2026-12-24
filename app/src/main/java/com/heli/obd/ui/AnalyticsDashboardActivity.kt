@@ -5,6 +5,7 @@
  */
 package com.heli.obd.ui
 
+import android.app.DatePickerDialog
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -25,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -45,6 +47,9 @@ class AnalyticsDashboardActivity : BaseActivity() {
     private var vehicleIndex: Int = 0 // 0 = 全部車輛
     private var lastFiltered: List<TripRecorder.TripSummary> = emptyList()
     private var rangeDays: Int = 0
+    private var customRange: Boolean = false
+    private var customFromMs: Long? = null
+    private var customToMs: Long? = null
     private var metric: ChartMetric = ChartMetric.DISTANCE
 
     private lateinit var summaryText: TextView
@@ -52,6 +57,7 @@ class AnalyticsDashboardActivity : BaseActivity() {
     private lateinit var emptyText: TextView
 
     private lateinit var rangeButtons: Map<Int, Button>
+    private lateinit var customRangeBtn: Button
     private lateinit var metricDistanceBtn: Button
     private lateinit var metricFuelBtn: Button
     private lateinit var vehicleBtn: Button
@@ -75,6 +81,7 @@ class AnalyticsDashboardActivity : BaseActivity() {
         )
         metricDistanceBtn = findViewById(R.id.btn_metric_distance)
         metricFuelBtn = findViewById(R.id.btn_metric_fuel)
+        customRangeBtn = findViewById(R.id.btn_range_custom)
         vehicleBtn = findViewById(R.id.btn_vehicle_filter)
         exportBtn = findViewById(R.id.btn_export)
 
@@ -82,10 +89,12 @@ class AnalyticsDashboardActivity : BaseActivity() {
 
         rangeButtons.forEach { (days, btn) ->
             btn.setOnClickListener {
+                customRange = false
                 rangeDays = days
                 render()
             }
         }
+        customRangeBtn.setOnClickListener { pickCustomRange() }
         metricDistanceBtn.setOnClickListener {
             metric = ChartMetric.DISTANCE
             render()
@@ -110,6 +119,34 @@ class AnalyticsDashboardActivity : BaseActivity() {
             if (vehicleIndex > vehicles.size) vehicleIndex = 0
             render()
         }
+    }
+
+    private fun pickCustomRange() {
+        val now = Calendar.getInstance()
+        DatePickerDialog(
+            this,
+            { _, y1, m1, d1 ->
+                val start = Calendar.getInstance().apply {
+                    set(y1, m1, d1, 0, 0, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }.timeInMillis
+                DatePickerDialog(
+                    this,
+                    { _, y2, m2, d2 ->
+                        val end = Calendar.getInstance().apply {
+                            set(y2, m2, d2, 23, 59, 59)
+                            set(Calendar.MILLISECOND, 999)
+                        }.timeInMillis
+                        customFromMs = minOf(start, end)
+                        customToMs = maxOf(start, end)
+                        customRange = true
+                        render()
+                    },
+                    y1, m1, d1,
+                ).show()
+            },
+            now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH),
+        ).show()
     }
 
     private fun cycleVehicle() {
@@ -145,7 +182,14 @@ class AnalyticsDashboardActivity : BaseActivity() {
     private fun render() {
         val now = System.currentTimeMillis()
         val selectedVehicle = vehicles.getOrNull(vehicleIndex - 1)
-        val filtered = AnalyticsEngine.filter(allTrips, rangeDays, now, selectedVehicle?.id)
+        val filtered = AnalyticsEngine.filter(
+            trips = allTrips,
+            rangeDays = if (customRange) 0 else rangeDays,
+            nowMs = now,
+            vehicleId = selectedVehicle?.id,
+            fromMs = if (customRange) customFromMs else null,
+            toMs = if (customRange) customToMs else null,
+        )
         lastFiltered = filtered
         val kpi = AnalyticsEngine.kpi(filtered)
 
@@ -195,8 +239,18 @@ class AnalyticsDashboardActivity : BaseActivity() {
             chart.setData(labels, values, unit)
         }
 
-        highlight(rangeButtons, rangeDays)
+        highlight(rangeButtons, if (customRange) -1 else rangeDays)
+        highlightCustom()
         highlightMetric()
+    }
+
+    private fun highlightCustom() {
+        customRangeBtn.background = ContextCompat.getDrawable(
+            this, if (customRange) R.drawable.bg_button else R.drawable.bg_card
+        )
+        customRangeBtn.setTextColor(
+            ContextCompat.getColor(this, if (customRange) R.color.primary else R.color.text_primary)
+        )
     }
 
     private fun highlight(buttons: Map<Int, Button>, selected: Int) {

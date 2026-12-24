@@ -39,16 +39,25 @@ object AnalyticsEngine {
         val tripCount: Int,
     )
 
-    /** 依時間範圍與車輛篩選行程；rangeDays <= 0 表示全部、vehicleId == null 表示全部車輛 */
+    /**
+     * 依時間範圍、車輛與自訂起訖時間篩選行程。
+     * rangeDays <= 0 表示不限；vehicleId == null 表示全部車輛；
+     * fromMs / toMs 為自訂區間（含端點，null 表示不限）。
+     */
     fun filter(
         trips: List<TripRecorder.TripSummary>,
         rangeDays: Int,
         nowMs: Long,
         vehicleId: Long? = null,
+        fromMs: Long? = null,
+        toMs: Long? = null,
     ): List<TripRecorder.TripSummary> {
-        val cutoff = if (rangeDays > 0) nowMs - rangeDays * DAY_MS else Long.MIN_VALUE
+        val rangeCutoff = if (rangeDays > 0) nowMs - rangeDays * DAY_MS else Long.MIN_VALUE
+        val cutoff = maxOf(rangeCutoff, fromMs ?: Long.MIN_VALUE)
+        val end = toMs ?: Long.MAX_VALUE
         return trips.filter { trip ->
-            trip.startTime >= cutoff && (vehicleId == null || trip.vehicleId == vehicleId)
+            trip.startTime >= cutoff && trip.startTime <= end &&
+                (vehicleId == null || trip.vehicleId == vehicleId)
         }
     }
 

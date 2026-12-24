@@ -62,6 +62,7 @@
     <string name="analytics_range_7">7 天</string>
     <string name="analytics_range_30">30 天</string>
     <string name="analytics_range_90">90 天</string>
+    <string name="analytics_range_custom">自訂</string>
     <string name="analytics_metric_distance">里程</string>
     <string name="analytics_metric_fuel">油耗</string>
     <string name="analytics_kpi_trips">行程數</string>
@@ -83,6 +84,24 @@
     <string name="analytics_vehicle_none">尚未建立車輛資料</string>
     <string name="analytics_export">匯出 CSV</string>
     <string name="analytics_export_chooser">分享分析資料</string>
+    <string name="feat_fuel_log">加油紀錄</string>
+    <string name="feat_desc_fuel_log">加油歷史與實測油耗趨勢</string>
+    <string name="fuel_log_title">加油紀錄</string>
+    <string name="fuel_log_odo_hint">里程表 (km)</string>
+    <string name="fuel_log_liters_hint">油量 (L)</string>
+    <string name="fuel_log_price_hint">單價 (元/L)</string>
+    <string name="fuel_log_full_tank">加滿油箱</string>
+    <string name="fuel_log_add">新增</string>
+    <plurals name="fuel_log_summary">
+        <item quantity="other">平均油耗 %1$s L/100km · 共 %2$d 次 · 總油量 %3$s L</item>
+    </plurals>
+    <string name="fuel_log_summary_none">尚無足夠資料計算平均油耗</string>
+    <string name="fuel_log_chart_title">實測油耗趨勢（L/100km）</string>
+    <string name="fuel_log_chart_unit">L/100km</string>
+    <string name="fuel_log_empty">尚無加油紀錄</string>
+    <string name="fuel_log_invalid">請輸入有效的里程與油量</string>
+    <string name="fuel_log_recent">最近紀錄</string>
+    <string name="fuel_log_row">%1$s · %2$d km · %3$s L · %4$s 元/L</string>
     <string name="feat_desc_multi_car">一台裝置管理多台愛車</string>
 
     <!-- 授權 -->
@@ -213,6 +232,11 @@
         <item quantity="other">已還原 %1$d 筆資料，請重新啟動 App 以套用</item>
     </plurals>
     <string name="backup_import_failed">備份處理失敗：檔案格式錯誤</string>
+    <string name="backup_export_password_title">備份密碼（可留空）</string>
+    <string name="backup_import_password_title">輸入備份密碼</string>
+    <string name="backup_password_hint">密碼（留空 = 不加密）</string>
+    <string name="backup_exclude_secrets">排除敏感資料（授權金鑰／API Key）</string>
+    <string name="backup_wrong_password">密碼錯誤或備份損毀</string>
 
     <!-- 行程回顧 -->
     <string name="trip_record_start">開始記錄</string>

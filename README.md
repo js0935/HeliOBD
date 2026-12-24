@@ -24,7 +24,7 @@ HeliOBD 是一套專為汽機車維修與車主設計的 OBD-II 診斷工具，�
 
 ## 功能特色
 
-主畫面共 **35 個功能入口**，分六大類（區塊標題可點擊收合，狀態自動記憶）：
+主畫面共 **36 個功能入口**，分六大類（區塊標題可點擊收合，狀態自動記憶）：
 
 ### 即時診斷
 
@@ -55,7 +55,8 @@ HeliOBD 是一套專為汽機車維修與車主設計的 OBD-II 診斷工具，�
 | 數據曲線 | 即時曲線圖，多參數同步顯示 |
 | 數據對比 | 多筆數據對比，掌握車輛狀態趨勢 |
 | 行程回顧 | 完整記錄每次旅程（GPS 軌跡、油耗估算、CSV 匯出） |
-| 數據分析儀表板 | 行程 KPI 彙總（行程數／總里程／總時長／平均油耗／平均與最高速度／怠速占比）、時間範圍篩選（全部／7／30／90 天）、車輛篩選、里程／油耗指標切換、每日趨勢長條圖與 CSV 匯出分享 |
+| 數據分析儀表板 | 行程 KPI 彙總（行程數／總里程／總時長／平均油耗／平均與最高速度／怠速占比）、時間範圍篩選（全部／7／30／90 天／自訂日期區間）、車輛篩選、里程／油耗指標切換、每日趨勢長條圖與 CSV 匯出分享 |
+| 加油紀錄 | 記錄每次加油（里程表、油量、單價、是否加滿），以滿油箱區間計算實測 L/100km 並顯示趨勢長條圖與加權平均油耗 |
 | 車況報告 | 彙整診斷結果，一鍵分享 + AI 診斷提示詞 |
 | AI 診斷 | 自訂規則引擎分析診斷數據，找出問題根源 |
 
@@ -193,11 +194,13 @@ lint 文字報告路徑：`app/build/intermediates/lint_intermediate_text_report
 app/src/main/java/com/heli/obd/
 ├── App.kt                  Application：LicenseManager 全域單例（含公鑰）
 ├── BaseActivity.kt         共用基底（主題 / 返回 / 螢幕常亮）
-├── MainActivity.kt         主畫面：35 功能入口（六大類可收合）+ 即時概覽卡 + 自動更新卡片（版本狀態／下載安裝）+ ObdManager 全域單例
+├── MainActivity.kt         主畫面：36 功能入口（六大類可收合）+ 即時概覽卡 + 自動更新卡片（版本狀態／下載安裝）+ ObdManager 全域單例
 ├── analytics/              數據分析
-│   └── AnalyticsEngine.kt  行程 KPI 彙總 / 時間範圍篩選 / 每日趨勢分桶 / 時長格式化（純 JVM，可單元測試）
+│   ├── AnalyticsEngine.kt  行程 KPI 彙總 / 時間範圍與車輛篩選 / 每日趨勢分桶 / CSV 匯出 / 時長格式化（純 JVM，可單元測試）
+│   └── TripAnalyzer.kt     行程停留點偵測（連續車速 0 達門檻；純 JVM）
 ├── backup/                 設定備份
-│   └── BackupStore.kt      全資料備份 / 還原（SharedPreferences + 檔案 + trips/datalog/charts 目錄，v2）
+│   ├── BackupStore.kt      全資料備份 / 還原（SharedPreferences + 檔案 + trips/datalog/charts 目錄，v2；可排除敏感資料）
+│   └── BackupCrypto.kt     備份加密（PBKDF2 + AES/GCM，密碼保護信封）
 ├── diag/                   診斷引擎
 │   ├── DiagnosisEngine.kt  AI 診斷規則引擎
 │   └── HealthCheckEngine.kt 健康檢查評分引擎（綠 / 黃 / 紅）
@@ -240,7 +243,8 @@ app/src/main/java/com/heli/obd/
 ├── scoring/                駕駛評分
 │   └── DrivingScoreEngine.kt 騎乘風格評分引擎
 ├── trip/                   行程記錄
-│   ├── TripRecorder.kt     JSON 儲存 + GPS 軌跡 + 油耗估算 + CSV 匯出
+│   ├── TripRecorder.kt     JSON 儲存 + GPS 軌跡 + 油耗估算 + CSV 匯出 + 車輛關聯
+│   ├── FuelLogStore.kt     加油紀錄與實測油耗趨勢（files/fuel_log.json）
 │   └── FuelCalibration.kt  加油校準
 ├── vehicles/               多車管理
 │   ├── VehicleStore.kt     車輛資料持久化
@@ -269,7 +273,8 @@ app/src/main/java/com/heli/obd/
     ├── ChartActivity.kt      數據曲線
     ├── RealtimeChartActivity.kt 即時曲線圖
     ├── CompareActivity.kt    數據對比
-    ├── AnalyticsDashboardActivity.kt 數據分析儀表板（KPI / 時間篩選 / 趨勢圖）
+    ├── AnalyticsDashboardActivity.kt 數據分析儀表板（KPI / 時間與車輛篩選 / 趨勢圖 / CSV 匯出）
+    ├── FuelLogActivity.kt    加油紀錄與油耗趨勢
     ├── TripActivity.kt       行程回顧（軌跡檢視 / CSV 分享）
     ├── FreezeFrameActivity.kt 凍結框（Mode 02 快照 + 診斷建議）
     ├── VehicleInfoActivity.kt 車輛資訊（Mode 09 VIN / 校正 ID / CVN）
@@ -377,6 +382,7 @@ App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選�
 
 | 版本 | 內容 |
 |---|---|
+| v0.4.2 | 自主優化第二批（versionCode 18）：備份加密（PBKDF2 + AES/GCM，密碼保護；匯出可排除授權金鑰／API Key，匯入自動偵測加密並提示密碼）；權限最小化（移除 `MANAGE_EXTERNAL_STORAGE` 與 `WRITE_EXTERNAL_STORAGE`，LOG 只讀 App 專屬目錄）；儀表板自訂日期區間（DatePicker 起訖）；加油紀錄功能（`FuelLogStore` + `FuelLogActivity`，滿油箱區間實測 L/100km 與趨勢圖）；行程停留點偵測引擎（`TripAnalyzer`）；新增 21 個單元測試（BackupCrypto／FuelLogStore／TripAnalyzer／自訂區間篩選，總計 331 例全數通過） |
 | v0.4.1 | 自主優化第一批（versionCode 17）：新增 GitHub Actions CI（lint／test／debug APK／tag 發 Release）；憑證外部化（GitHub token 與 LLM key 改由 `-P` 或環境變數注入 BuildConfig，移除原始碼內嵌）；LOG 上傳前敏感資料遮罩（VIN／座標／token／授權金鑰）；行程關聯車輛（`TripSummary.vehicleId`）；儀表板新增車輛篩選與 CSV 匯出；AI 結果快取＋離線規則合併顯示；純函數抽取與 43 個新單元測試（FuelCalibration／LeafBatteryStore／MaintenanceStore／LogRedactor／LlmCache／BackupStore round-trip／TripRecorder vehicleId／AnalyticsEngine，總計 310 例全數通過） |
 | v0.4.0 | 品質閘門、AI 診斷修正與數據分析儀表板（versionCode 16）：補齊 3 個 MissingTranslation（Lint 恢復 0 errors）；清除 32 個 UseKtx、6 個 UnusedResources、1 個 NestedWeights；lifecycle 2.11.1、work-runtime-ktx 2.12.0；BackupStore v2 納入 trips / datalog / charts 目錄與版本檢查；AI 診斷修正（LLM 載入提示不再被立即清除、API 金鑰輸入遮罩、401/403 金鑰失效提示、分享／複製字串資源化、LlmClient 設定驗證與回應解析抽為可測試純函數）；新增數據分析儀表板（KPI 卡、時間範圍篩選、里程／油耗切換、每日趨勢長條圖）；新增 73 個單元測試（AnalyticsEngine / BackupStore 編解碼 / DrivingScoreEngine / DiagnosisEngine / HealthCheckEngine / CspCodec / LlmClient，總計 267 例全數通過） |
 | v0.3.4 | Android 16 LOG 分享修正（versionCode 15）：改用 MANAGE_EXTERNAL_STORAGE + 私有目錄；LOG 分享清除 IS_PENDING 後查詢；新增備份 / 還原、LLM 設定、Leaf SoH、車輛資訊、凍結框、BLE / WiFi 連線、CSP 匯入匯出等模組 |
