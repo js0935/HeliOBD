@@ -7,6 +7,7 @@ package com.heli.obd.vehicles
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -59,14 +60,14 @@ class VehicleStore(private val context: Context) {
 
     fun delete(id: Long) {
         write(load().filterNot { it.id == id })
-        if (currentId() == id) prefs.edit().remove(KEY_CURRENT).apply()
+        if (currentId() == id) prefs.edit { remove(KEY_CURRENT) }
     }
 
     fun currentId(): Long? =
         if (prefs.contains(KEY_CURRENT)) prefs.getLong(KEY_CURRENT, 0) else null
 
     fun setCurrent(id: Long) {
-        prefs.edit().putLong(KEY_CURRENT, id).apply()
+        prefs.edit { putLong(KEY_CURRENT, id) }
     }
 
     private fun write(list: List<Vehicle>) {

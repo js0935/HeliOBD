@@ -185,20 +185,23 @@
         android:textColor="@color/lock" />
 
     <!-- 完整顯示區（精簡模式隱藏） -->
-    <LinearLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/extended_container"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="8dp"
         android:layout_weight="7"
-        android:orientation="vertical"
         android:visibility="gone">
 
         <!-- 車速 / 水溫 / 電壓 三小錶 -->
         <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/ext_gauges"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="3">
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toTopOf="@id/ext_power"
+            app:layout_constraintVertical_chainStyle="spread"
+            app:layout_constraintVertical_weight="3">
 
             <LinearLayout
                 android:id="@+id/gauge_speed_card"
@@ -286,10 +289,13 @@
 
         <!-- 馬力 / 扭力估算 -->
         <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/ext_power"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_marginTop="8dp"
-            android:layout_weight="1">
+            app:layout_constraintTop_toBottomOf="@id/ext_gauges"
+            app:layout_constraintBottom_toTopOf="@id/ext_fuel"
+            app:layout_constraintVertical_weight="1">
 
             <LinearLayout
                 android:id="@+id/power_card"
@@ -357,10 +363,13 @@
 
         <!-- 燃油修正 / 空燃比 -->
         <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/ext_fuel"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_marginTop="8dp"
-            android:layout_weight="1">
+            app:layout_constraintTop_toBottomOf="@id/ext_power"
+            app:layout_constraintBottom_toTopOf="@id/ext_page_row"
+            app:layout_constraintVertical_weight="1">
 
             <LinearLayout
                 android:id="@+id/fuel_trim_card"
@@ -444,11 +453,14 @@
 
         <!-- 自訂顯示數據區（可捲動 tile 網格） -->
         <LinearLayout
+            android:id="@+id/ext_page_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            app:layout_constraintTop_toBottomOf="@id/ext_fuel"
+            app:layout_constraintBottom_toTopOf="@id/tile_scroll">
 
             <Button
                 android:id="@+id/btn_page_prev"
@@ -488,9 +500,11 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_marginTop="4dp"
-            android:layout_weight="2"
             android:fillViewport="true"
-            android:scrollbars="none">
+            android:scrollbars="none"
+            app:layout_constraintTop_toBottomOf="@id/ext_page_row"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintVertical_weight="2">
 
             <LinearLayout
                 android:id="@+id/tile_container"
@@ -498,5 +512,5 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
         </ScrollView>
-    </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 </LinearLayout>

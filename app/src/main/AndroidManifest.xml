@@ -79,6 +79,9 @@
             android:name=".ui.TripActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.AnalyticsDashboardActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.CompareActivity"
             android:exported="false" />
         <activity

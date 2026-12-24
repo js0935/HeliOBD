@@ -6,6 +6,7 @@
 package com.heli.obd.elm
 
 import android.content.Context
+import androidx.core.content.edit
 
 /**
  * Demo 模擬模式全域開關（SharedPreferences 持久化）。
@@ -22,8 +23,6 @@ object DemoConfig {
 
     fun setEnabled(context: Context, enabled: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean(KEY_ENABLED, enabled)
-            .apply()
+            .edit { putBoolean(KEY_ENABLED, enabled) }
     }
 }

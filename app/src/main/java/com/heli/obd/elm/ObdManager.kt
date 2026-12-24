@@ -542,7 +542,7 @@ class ObdManager(
             }
             if (ok) {
                 reconnectAttempts = 0
-                prefs.edit().putString(KEY_LAST_DEVICE, encodeTarget(target)).apply()
+                prefs.edit { putString(KEY_LAST_DEVICE, encodeTarget(target)) }
                 protocolNumber = detectProtocolNumber()
                 resetExtrasCache()
                 setState(State.Ready)

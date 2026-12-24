@@ -7,6 +7,7 @@ package com.heli.obd.ui
 
 import android.content.Context
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import com.heli.obd.R
 import com.heli.obd.elm.ObdManager
 import com.heli.obd.pid.PidStore
@@ -70,9 +71,7 @@ object MonitorTiles {
     /** 以 CSV 儲存，保留勾選順序（即顯示順序） */
     fun saveEnabled(context: Context, keys: List<String>) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit()
-            .putString(KEY_ENABLED, keys.joinToString(","))
-            .apply()
+            .edit { putString(KEY_ENABLED, keys.joinToString(",")) }
     }
 
     /** 歷史數值依單位制換算（自訂 PID 不換算，保持原樣） */

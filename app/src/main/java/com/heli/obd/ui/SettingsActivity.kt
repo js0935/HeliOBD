@@ -21,6 +21,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.widget.SwitchCompat
+import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import com.heli.obd.App
@@ -520,9 +521,7 @@ class SettingsActivity : BaseActivity(), ObdManager.Listener {
     private fun save() {
         val cmds = elmCmdsField.text.toString().trim()
         getSharedPreferences(ObdManager.PREFS, MODE_PRIVATE)
-            .edit()
-            .putString(ObdManager.KEY_ELM_CMDS, cmds)
-            .apply()
+            .edit { putString(ObdManager.KEY_ELM_CMDS, cmds) }
         LlmStore.save(
             this,
             LlmClient.Config(
@@ -614,9 +613,7 @@ class SettingsActivity : BaseActivity(), ObdManager.Listener {
             .setSingleChoiceItems(labels, checked) { _, which ->
                 val mode = options[which].first
                 getSharedPreferences(ObdManager.PREFS, MODE_PRIVATE)
-                    .edit()
-                    .putString(App.KEY_APPEARANCE, mode)
-                    .apply()
+                    .edit { putString(App.KEY_APPEARANCE, mode) }
                 applyNightMode(mode)
             }
             .setNegativeButton(R.string.common_cancel, null)

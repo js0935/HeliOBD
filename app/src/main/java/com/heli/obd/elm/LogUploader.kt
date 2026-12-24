@@ -13,6 +13,8 @@ import android.os.Environment
 import android.provider.Settings
 import android.util.Base64
 import androidx.core.content.FileProvider
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.File
@@ -48,7 +50,7 @@ object LogUploader {
 
     fun setAutoUploadEnabled(context: Context, enabled: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putBoolean(KEY_AUTO_UPLOAD, enabled).apply()
+            .edit { putBoolean(KEY_AUTO_UPLOAD, enabled) }
     }
 
     private fun getPrivateLogDir(context: Context): File? =
@@ -75,7 +77,7 @@ object LogUploader {
     fun requestStoragePermission(context: Context): Intent? {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             return Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                Uri.parse("package:${context.packageName}"))
+                "package:${context.packageName}".toUri())
         }
         return null
     }
@@ -141,7 +143,7 @@ object LogUploader {
 
     fun setGitHubToken(context: Context, token: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putString(KEY_GITHUB_TOKEN, token).apply()
+            .edit { putString(KEY_GITHUB_TOKEN, token) }
     }
 
     fun uploadToGitHub(

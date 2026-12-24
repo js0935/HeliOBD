@@ -6,6 +6,7 @@
 package com.heli.obd.ui
 
 import android.content.Context
+import androidx.core.content.edit
 
 /**
  * 單位制：公制（km/h、°C、g/s、L/h、Nm）與英制（mph、°F、lb/min、gal/h、lb-ft）。
@@ -38,9 +39,7 @@ enum class UnitSystem {
 
         fun save(context: Context, system: UnitSystem) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit()
-                .putString(KEY, system.name)
-                .apply()
+                .edit { putString(KEY, system.name) }
         }
     }
 }

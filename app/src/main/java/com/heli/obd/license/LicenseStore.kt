@@ -6,6 +6,7 @@
 package com.heli.obd.license
 
 import android.content.Context
+import androidx.core.content.edit
 import java.time.LocalDate
 
 /**
@@ -24,7 +25,7 @@ class LicenseStore(context: Context) {
 
     /** 儲存已驗證通過的金鑰 */
     fun save(licenseKey: String) {
-        prefs.edit().putString(KEY_LICENSE, licenseKey).apply()
+        prefs.edit { putString(KEY_LICENSE, licenseKey) }
     }
 
     /** 讀取已儲存的金鑰；未授權回傳 null */
@@ -32,12 +33,12 @@ class LicenseStore(context: Context) {
 
     /** 清除授權（例如使用者主動移除） */
     fun clear() {
-        prefs.edit().remove(KEY_LICENSE).remove(KEY_LAST_CHECK).apply()
+        prefs.edit { remove(KEY_LICENSE); remove(KEY_LAST_CHECK) }
     }
 
     /** 記錄本次驗證日期（用於時間倒退偵測） */
     fun recordCheck(date: LocalDate) {
-        prefs.edit().putString(KEY_LAST_CHECK, date.toString()).apply()
+        prefs.edit { putString(KEY_LAST_CHECK, date.toString()) }
     }
 
     /** 上次成功驗證的日期；尚未有記錄回傳 null */

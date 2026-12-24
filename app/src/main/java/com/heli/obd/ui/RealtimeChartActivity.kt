@@ -21,6 +21,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.graphics.createBitmap
 import com.heli.obd.BaseActivity
 import androidx.core.content.FileProvider
 import com.heli.obd.MainActivity
@@ -177,7 +178,7 @@ class RealtimeChartActivity : BaseActivity(), ObdManager.Listener {
         }
         val dir = File(filesDir, "export").apply { mkdirs() }
         val file = File(dir, "chart_${System.currentTimeMillis()}.png")
-        val bitmap = Bitmap.createBitmap(chart.width, chart.height, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(chart.width, chart.height, Bitmap.Config.ARGB_8888)
         chart.draw(Canvas(bitmap))
         try {
             FileOutputStream(file).use { out ->

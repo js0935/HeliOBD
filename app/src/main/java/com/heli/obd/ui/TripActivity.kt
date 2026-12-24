@@ -24,6 +24,7 @@ import androidx.appcompat.app.AlertDialog
 import com.heli.obd.BaseActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.core.content.FileProvider
 import com.heli.obd.MainActivity
 import com.heli.obd.R
@@ -242,7 +243,7 @@ class TripActivity : BaseActivity() {
     private fun saveFuelPrice() {
         val price = fuelPriceEdit.text.toString().toFloatOrNull() ?: return
         if (price > 0f) {
-            prefs.edit().putFloat(KEY_FUEL_PRICE, price).apply()
+            prefs.edit { putFloat(KEY_FUEL_PRICE, price) }
         }
     }
 

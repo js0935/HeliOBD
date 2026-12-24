@@ -22,7 +22,7 @@ HeliOBD 是一套專為汽機車維修與車主設計的 OBD-II 診斷工具，�
 
 ## 功能特色
 
-主畫面共 **34 個功能入口**，分六大類（區塊標題可點擊收合，狀態自動記憶）：
+主畫面共 **35 個功能入口**，分六大類（區塊標題可點擊收合，狀態自動記憶）：
 
 ### 即時診斷
 
@@ -53,6 +53,7 @@ HeliOBD 是一套專為汽機車維修與車主設計的 OBD-II 診斷工具，�
 | 數據曲線 | 即時曲線圖，多參數同步顯示 |
 | 數據對比 | 多筆數據對比，掌握車輛狀態趨勢 |
 | 行程回顧 | 完整記錄每次旅程（GPS 軌跡、油耗估算、CSV 匯出） |
+| 數據分析儀表板 | 行程 KPI 彙總（行程數／總里程／總時長／平均油耗／平均與最高速度／怠速占比）、時間範圍篩選（全部／7／30／90 天）、里程／油耗指標切換與每日趨勢長條圖 |
 | 車況報告 | 彙整診斷結果，一鍵分享 + AI 診斷提示詞 |
 | AI 診斷 | 自訂規則引擎分析診斷數據，找出問題根源 |
 
@@ -179,7 +180,11 @@ lint 文字報告路徑：`app/build/intermediates/lint_intermediate_text_report
 app/src/main/java/com/heli/obd/
 ├── App.kt                  Application：LicenseManager 全域單例（含公鑰）
 ├── BaseActivity.kt         共用基底（主題 / 返回 / 螢幕常亮）
-├── MainActivity.kt         主畫面：34 功能入口（六大類可收合）+ 即時概覽卡 + 自動更新卡片（版本狀態／下載安裝）+ ObdManager 全域單例
+├── MainActivity.kt         主畫面：35 功能入口（六大類可收合）+ 即時概覽卡 + 自動更新卡片（版本狀態／下載安裝）+ ObdManager 全域單例
+├── analytics/              數據分析
+│   └── AnalyticsEngine.kt  行程 KPI 彙總 / 時間範圍篩選 / 每日趨勢分桶 / 時長格式化（純 JVM，可單元測試）
+├── backup/                 設定備份
+│   └── BackupStore.kt      全資料備份 / 還原（SharedPreferences + 檔案 + trips/datalog/charts 目錄，v2）
 ├── diag/                   診斷引擎
 │   ├── DiagnosisEngine.kt  AI 診斷規則引擎
 │   └── HealthCheckEngine.kt 健康檢查評分引擎（綠 / 黃 / 紅）
@@ -193,7 +198,18 @@ app/src/main/java/com/heli/obd/
 │   ├── DeviceReflection.kt 轉接器自我偵測
 │   ├── BtPermissions.kt    藍牙權限（8–11 與 12+）
 │   ├── AlertMonitor.kt     閾值警示（水溫 / 轉速 / 電壓 + 音效 / 震動 / 系統通知）
-│   └── DemoConfig.kt       模擬模式全域開關（SharedPreferences）
+│   ├── DemoConfig.kt       模擬模式全域開關（SharedPreferences）
+│   ├── ObdTransport.kt     連線抽象（Classic BT / BLE / WiFi）+ 藍牙 RFCOMM 實作
+│   ├── BleTransport.kt     BLE GATT 實作（FFF0 服務 / FFF1 寫入 / FFF2 通知）
+│   ├── WifiTransport.kt    WiFi ELM327 TCP socket 實作
+│   ├── ObdFlow.kt          以 Kotlin Flow 包裝 ObdManager 事件串流
+│   ├── Can11bitHelper.kt   11-bit CAN header 封裝 / 解析
+│   └── EcuNameHelper.kt    ECU header → 模組名稱對照
+├── leaf/                   Nissan Leaf 電池健康
+│   └── LeafBatteryStore.kt SoH / AHr / Hx / GIDs 歷史與衰退估算
+├── llm/                    AI 深度解讀（LLM）
+│   ├── LlmClient.kt        OpenAI 相容 Chat Completions 客戶端（純 JVM）
+│   └── LlmStore.kt         API 端點 / 金鑰 / 模型設定（obd_prefs）
 ├── license/                授權套件（AndroidLicenseKit 整合）
 │   ├── LicenseValidator.kt 金鑰解析 + RSA 簽章驗證（純 JVM 邏輯）
 │   ├── LicenseManager.kt   授權狀態機 + 功能閘門
@@ -204,7 +220,8 @@ app/src/main/java/com/heli/obd/
 │   └── MaintenanceStore.kt 保養里程 / 電池健康持久化
 ├── pid/                    自訂 PID
 │   ├── PidEvaluator.kt     公式引擎（A/B/C/D 變數 + 四則運算）
-│   └── PidStore.kt         JSON 持久化（files/custom_pids.json）
+│   ├── PidStore.kt         JSON 持久化（files/custom_pids.json）
+│   └── CspCodec.kt         .csp（Torque 相容 CSV）自訂 PID 匯入 / 匯出編解碼
 ├── scoring/                駕駛評分
 │   └── DrivingScoreEngine.kt 騎乘風格評分引擎
 ├── trip/                   行程記錄
@@ -237,7 +254,11 @@ app/src/main/java/com/heli/obd/
     ├── ChartActivity.kt      數據曲線
     ├── RealtimeChartActivity.kt 即時曲線圖
     ├── CompareActivity.kt    數據對比
+    ├── AnalyticsDashboardActivity.kt 數據分析儀表板（KPI / 時間篩選 / 趨勢圖）
     ├── TripActivity.kt       行程回顧（軌跡檢視 / CSV 分享）
+    ├── FreezeFrameActivity.kt 凍結框（Mode 02 快照 + 診斷建議）
+    ├── VehicleInfoActivity.kt 車輛資訊（Mode 09 VIN / 校正 ID / CVN）
+    ├── LeafSoHActivity.kt    Leaf 電池健康追蹤
     ├── VehicleReportActivity.kt 車況報告（分享 / AI 提示詞）
     ├── AiDiagnoseActivity.kt AI 診斷
     ├── AccelerationActivity.kt 加速測試
@@ -257,7 +278,7 @@ app/src/main/java/com/heli/obd/
     ├── SplashActivity.kt     啟動畫面
     ├── FeaturePlaceholderActivity.kt  占位
     ├── UnitSystem.kt         單位制換算
-    └── 繪圖元件：GaugeView / MonitorTiles / ChartView / DataChartView / TripChartView / TripTrackView / SkidPadView
+    └── 繪圖元件：GaugeView / MonitorTiles / ChartView / DataChartView / TripChartView / TripTrackView / SkidPadView / BarChartView
 ```
 
 ### 分層設計
@@ -265,10 +286,10 @@ app/src/main/java/com/heli/obd/
 | 層級 | 模組 | 職責 |
 |---|---|---|
 | **UI 層** | `ui/`、`MainActivity`、`BaseActivity` | 畫面呈現、使用者互動、測試流程引導 |
-| **診斷引擎層** | `diag/`、`scoring/` | AI 診斷規則、健康評分、駕駛評分邏輯 |
+| **診斷與分析層** | `diag/`、`scoring/`、`analytics/` | AI 診斷規則、健康評分、駕駛評分、行程 KPI 與趨勢彙總邏輯 |
 | **通訊層** | `elm/ObdManager` | 藍牙掃描 / 連線 / AT 指令發送 / PID 輪詢 / 模擬模式資料流 / 斷線自動重連 |
 | **解碼層** | `elm/ObdDecoder`、`ObdConstants` | ELM327 回應解析、PID 公式換算、ECU header 管理 |
-| **資料層** | `DtcDatabase`、`pid/`、`trip/`、`vehicles/`、`maintenance/`、`vwtp/` | 故障碼庫 / 自訂 PID / 行程 / 車輛 / 保養 / 感測器公式持久化 |
+| **資料層** | `DtcDatabase`、`pid/`、`trip/`、`vehicles/`、`maintenance/`、`vwtp/`、`leaf/`、`backup/` | 故障碼庫 / 自訂 PID / 行程 / 車輛 / 保養 / 感測器公式 / 電池健康 / 備份還原持久化 |
 | **授權層** | `license/` | RSA 離線授權驗證與功能閘門 |
 
 ---
@@ -283,14 +304,14 @@ app/src/main/java/com/heli/obd/
 | 藍牙 | ELM327 相容轉接器（SPP） |
 | 通訊 | 標準 OBD-II Mode 01/02/03/05/06/08/0A + AT 指令（OBD 終端機支援 UDS） |
 | 資料庫 | SQLite（assets 打包，28,000+ 筆 DTC 定義）＋ JSON（車廠/車型對照表） |
-| 依賴 | core-ktx 1.17、appcompat 1.8、constraintlayout 2.2.2、lifecycle 2.11、core-splashscreen 1.2、work-runtime-ktx 2.9.1 |
-| 狀態 | 0 errors / 32 warnings（詳見下節；剩餘皆為 Kotlin 慣用建議與刻意保留） |
+| 依賴 | core-ktx 1.17、appcompat 1.8、constraintlayout 2.2.2、lifecycle 2.11.1、core-splashscreen 1.2、work-runtime-ktx 2.12.0 |
+| 狀態 | 0 errors / 2 warnings（詳見下節；剩餘皆為刻意保留） |
 
 ---
 
 ## 程式品質與 Lint 治理
 
-專案以「Lint 0 errors、逐步歸零警告」為品質目標。Android Lint 於每次變更後透過 `gradlew.bat lintDebug` 驗證，報告輸出至 `lint-results-debug.txt` 供程式化解析。目前狀態為 **0 errors、32 warnings**：原先 110+ 個警告已全數處理完畢（含一次性的 38 個實質警告批次清零），剩餘為依賴升級後浮現的 Kotlin 慣用語建議與刻意保留項目。
+專案以「Lint 0 errors、逐步歸零警告」為品質目標。Android Lint 於每次變更後透過 `gradlew.bat lintDebug` 驗證，報告輸出至 `lint-results-debug.txt` 供程式化解析。目前狀態為 **0 errors、2 warnings**：原先 110+ 個警告與 3 個 MissingTranslation 錯誤已全數處理完畢，剩餘 2 項為刻意保留（core-ktx 版本鎖定、targetSdk 35）。
 
 ### 已處理的 Lint 類別
 
@@ -317,13 +338,16 @@ app/src/main/java/com/heli/obd/
 | **StaticFieldLeak** | **2** | `AlertMonitor` 改為僅持有 `applicationContext`（MainActivity 以 application context 傳入），`@SuppressLint` + 註解說明無 Activity 洩漏風險 |
 | **CustomSplashScreen** | **1** | `SplashActivity` 使用 Jetpack SplashScreen API（無自訂啟動畫面繪製），`@SuppressLint` + 註解說明 |
 | **HardwareIds** | **1** | `DeviceId` 以 ANDROID_ID 產生授權設備碼，屬 Android 文件允許的「高價值防詐欺」授權用途，`@SuppressLint` + 註解說明 |
+| **MissingTranslation** | **3** | 補齊 `monitor_full_display`、`monitor_focus_display`、`log_auto_upload` 英文翻譯，恢復 Lint 0 errors 閘門 |
+| **UseKtx** | **32** | 全面套用 AndroidX KTX：`SharedPreferences.edit {}`、`View.isVisible`、`String.toUri`、`createBitmap`、`ViewGroup.isNotEmpty` |
+| **UnusedResources** | **6** | 移除已被自動上傳取代的舊 `log_*` 字串（zh / en 各 6 筆） |
+| **NestedWeights** | **1** | `activity_obd_monitor.xml` 完整顯示區改為 `ConstraintLayout` 垂直 chain（權重 3:1:1:2），消除最後一個巢狀權重 |
 
-### 剩餘警告（29，評估保留）
+### 剩餘警告（2，評估保留）
 
 | Lint 檢查 | 數量 | 說明 |
 |---|---|---|
-| UseKtx | 29 | AndroidX Kotlin 擴充慣用語建議（如 `viewModels()`、`lifecycleScope`），非錯誤；為依賴升級後新浮現之建議，逐版採用中 |
-| GradleDependency | 2 | `core-ktx 1.17.0` → `1.19.0` 需 AGP 9.1 + compileSdk 37（大版本工具鏈遷移）；`work-runtime-ktx 2.9.1` → `2.11.2` 連帶上調，皆鎖定現行版本以保車機場域穩定 |
+| GradleDependency | 1 | `core-ktx 1.17.0` → `1.20.0` 需 AGP 9.1 + compileSdk 37（大版本工具鏈遷移），鎖定現行版本以保車機場域穩定（lifecycle 已升至 2.11.1、work-runtime-ktx 已升至 2.12.0） |
 | OldTargetApi | 1 | `targetSdk 35` 刻意維持（低於最新），避免車機場域無預期的運行行為變化；配合 `compileSdk 36` 使用新 API 但不上調運行目標 |
 
 App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選擇性套用：
@@ -338,6 +362,8 @@ App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選�
 
 | 版本 | 內容 |
 |---|---|
+| v0.4.0 | 品質閘門與數據分析儀表板（versionCode 16）：補齊 3 個 MissingTranslation（Lint 恢復 0 errors）；清除 32 個 UseKtx、6 個 UnusedResources、1 個 NestedWeights；lifecycle 2.11.1、work-runtime-ktx 2.12.0；BackupStore v2 納入 trips / datalog / charts 目錄與版本檢查；新增數據分析儀表板（KPI 卡、時間範圍篩選、里程／油耗切換、每日趨勢長條圖）；新增 59 個單元測試（AnalyticsEngine / BackupStore 編解碼 / DrivingScoreEngine / DiagnosisEngine / HealthCheckEngine / CspCodec，總計 253 例全數通過） |
+| v0.3.4 | Android 16 LOG 分享修正（versionCode 15）：改用 MANAGE_EXTERNAL_STORAGE + 私有目錄；LOG 分享清除 IS_PENDING 後查詢；新增備份 / 還原、LLM 設定、Leaf SoH、車輛資訊、凍結框、BLE / WiFi 連線、CSP 匯入匯出等模組 |
 | v0.3.3 | LOG 自動上傳 v0.3.3（versionCode 14）：OBD 斷線時自動將診斷 LOG 上傳到 GitHub Issues；移除手動上傳按鈕，改為設定頁開關控制（預設開啟）；GitHub Token 已內建免設定 |
 | v0.3.2 | GitHub Token 內建 v0.3.2（versionCode 13）：GitHub Token 以翻轉+Base64 混淆內建於 App，上傳 LOG 免手動設定 |
 | v0.3.1 | 效能優化與 Bug 修復 v0.3.1（versionCode 12）：BLE busy-wait 改用 CountDownLatch（降低 CPU/電池消耗）；TripRecorder removeAt(0) 改用 ArrayDeque O(1)；ChartView/TripChartView Path 物件重用；WifiTransport 加入 SO_TIMEOUT；移除 BaseActivity 全域 KeepScreenOn；13 個按鈕加入 BusyUi 狀態回饋；LLM API Key 遮罩顯示；LOG 分享/上傳功能 |

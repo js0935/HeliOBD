@@ -7,6 +7,7 @@ package com.heli.obd.llm
 
 import android.content.Context
 import android.util.Base64
+import androidx.core.content.edit
 import com.heli.obd.elm.ObdManager
 
 /**
@@ -43,10 +44,10 @@ object LlmStore {
     fun isConfigured(context: Context): Boolean = load(context).apiKey.isNotBlank()
 
     fun save(context: Context, config: LlmClient.Config) {
-        prefs(context).edit()
-            .putString(KEY_BASE_URL, config.baseUrl.trim())
-            .putString(KEY_API_KEY, config.apiKey.trim())
-            .putString(KEY_MODEL, config.model.trim())
-            .apply()
+        prefs(context).edit {
+            putString(KEY_BASE_URL, config.baseUrl.trim())
+            putString(KEY_API_KEY, config.apiKey.trim())
+            putString(KEY_MODEL, config.model.trim())
+        }
     }
 }

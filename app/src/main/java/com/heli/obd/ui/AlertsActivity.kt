@@ -14,6 +14,7 @@ import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.SwitchCompat
+import androidx.core.content.edit
 import com.heli.obd.BaseActivity
 import com.heli.obd.R
 import java.util.Locale
@@ -66,14 +67,13 @@ class AlertsActivity : BaseActivity() {
             Toast.makeText(this, R.string.alerts_invalid, Toast.LENGTH_SHORT).show()
             return
         }
-        getSharedPreferences("alert_prefs", MODE_PRIVATE)
-            .edit()
-            .putBoolean("enabled", enabledSwitch.isChecked)
-            .putBoolean("voice", voiceSwitch.isChecked)
-            .putInt("coolantMax", coolant)
-            .putInt("rpmMax", rpm)
-            .putFloat("voltageMin", voltage.toFloat())
-            .apply()
+        getSharedPreferences("alert_prefs", MODE_PRIVATE).edit {
+            putBoolean("enabled", enabledSwitch.isChecked)
+            putBoolean("voice", voiceSwitch.isChecked)
+            putInt("coolantMax", coolant)
+            putInt("rpmMax", rpm)
+            putFloat("voltageMin", voltage.toFloat())
+        }
         // Android 13+：開啟警報時若無通知權限，請求以啟用系統通知
         if (enabledSwitch.isChecked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED

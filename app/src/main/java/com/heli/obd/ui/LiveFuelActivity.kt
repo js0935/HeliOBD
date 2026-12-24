@@ -11,6 +11,7 @@ import android.view.View
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.edit
 import com.heli.obd.BaseActivity
 import com.heli.obd.MainActivity
 import com.heli.obd.R
@@ -73,7 +74,7 @@ class LiveFuelActivity : BaseActivity(), ObdManager.Listener {
 
     private fun setFactor(value: Float) {
         getSharedPreferences("fuel_prefs", Context.MODE_PRIVATE)
-            .edit().putFloat("calibrationFactor", value).apply()
+            .edit { putFloat("calibrationFactor", value) }
         renderFactor()
     }
 

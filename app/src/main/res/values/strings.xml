@@ -55,6 +55,29 @@
     <string name="feat_desc_ai_diag">AI 分析診斷數據，找出問題根源</string>
     <string name="feat_desc_trip_review">完整記錄每次騎乘旅程</string>
     <string name="feat_desc_data_compare">多筆數據對比，掌握車輛狀態趨勢</string>
+    <string name="feat_analytics">數據分析儀表板</string>
+    <string name="feat_desc_analytics">關鍵指標、時間篩選與每日趨勢圖表</string>
+    <string name="analytics_title">數據分析儀表板</string>
+    <string name="analytics_range_all">全部</string>
+    <string name="analytics_range_7">7 天</string>
+    <string name="analytics_range_30">30 天</string>
+    <string name="analytics_range_90">90 天</string>
+    <string name="analytics_metric_distance">里程</string>
+    <string name="analytics_metric_fuel">油耗</string>
+    <string name="analytics_kpi_trips">行程數</string>
+    <string name="analytics_kpi_distance">總里程 (km)</string>
+    <string name="analytics_kpi_duration">總時長</string>
+    <string name="analytics_kpi_avg_fuel">平均油耗 (L/100km)</string>
+    <string name="analytics_kpi_avg_speed">平均速度 (km/h)</string>
+    <string name="analytics_kpi_max_speed">最高速度 (km/h)</string>
+    <string name="analytics_kpi_idle">怠速時間占比</string>
+    <string name="analytics_trend_title">每日趨勢</string>
+    <string name="analytics_empty">尚無行程資料，請先到「行程回顧」錄製行程</string>
+    <plurals name="analytics_summary">
+        <item quantity="other">篩選範圍內共 %1$d 筆行程</item>
+    </plurals>
+    <string name="analytics_chart_unit_distance">里程 (km)</string>
+    <string name="analytics_chart_unit_fuel">油耗 (L)</string>
     <string name="feat_desc_multi_car">一台裝置管理多台愛車</string>
 
     <!-- 授權 -->
@@ -384,17 +407,11 @@
     <string name="settings_auto_reconnect_desc">藍牙意外斷線時自動重新連線（最多重試 3 次）</string>
     <string name="settings_log_summary">OBD 記錄\n連線期間的指令與回應會記錄為 log 檔（最多 50 個），方便日後排除通訊問題\n記錄位置：%1$s</string>
     <string name="settings_log_none">尚未建立（OBD 連線後自動產生）</string>
-    <string name="log_section_title">LOG 管理</string>
     <string name="log_section_desc">診斷 LOG 記錄 OBD 通訊過程，可用於排除問題</string>
     <string name="log_share">分享 LOG</string>
-    <string name="log_upload_github">上傳到 GitHub</string>
     <string name="log_auto_upload">斷線時自動上傳 LOG 到 GitHub</string>
-    <string name="log_upload_success">已上傳到 GitHub Issue</string>
-    <string name="log_upload_no_token">請先設定 GitHub Token</string>
-    <string name="log_upload_error">上傳失敗，請檢查 Token 與網路</string>
     <string name="log_no_file">尚無 LOG 檔案</string>
     <string name="log_github_token_label">GitHub Token</string>
-    <string name="log_github_token_hint">ghp_xxxxxxxxxxxx</string>
     <string name="settings_auto_update_label">自動檢查更新</string>
     <string name="settings_auto_update_desc">啟動時與每日背景檢查 GitHub 新版</string>
     <string name="settings_check_update">立即檢查更新</string>

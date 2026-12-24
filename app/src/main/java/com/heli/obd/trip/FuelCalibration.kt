@@ -6,6 +6,7 @@
 package com.heli.obd.trip
 
 import android.content.Context
+import androidx.core.content.edit
 
 /**
  * 油耗校正：以「里程表 + 實際加油量」反推實測油耗，並計算校正係數供油耗顯示使用。
@@ -49,14 +50,14 @@ object FuelCalibration {
     fun lastActualL100(context: Context): Float = prefs(context).getFloat(KEY_LAST_ACTUAL, 0f)
 
     fun begin(context: Context, odoKm: Float) {
-        prefs(context).edit()
-            .putFloat(KEY_START_ODO, odoKm)
-            .putLong(KEY_START_TIME, System.currentTimeMillis())
-            .apply()
+        prefs(context).edit {
+            putFloat(KEY_START_ODO, odoKm)
+            putLong(KEY_START_TIME, System.currentTimeMillis())
+        }
     }
 
     fun cancel(context: Context) {
-        prefs(context).edit().remove(KEY_START_ODO).remove(KEY_START_TIME).apply()
+        prefs(context).edit { remove(KEY_START_ODO); remove(KEY_START_TIME) }
     }
 
     /** 完成校正；estFuelL 為校正區間內 App 估算總油量（可為 0）。輸入無效回傳 null。 */
@@ -71,12 +72,12 @@ object FuelCalibration {
         } else {
             factor(context)
         }
-        prefs(context).edit()
-            .remove(KEY_START_ODO)
-            .remove(KEY_START_TIME)
-            .putFloat(KEY_FACTOR, newFactor)
-            .putFloat(KEY_LAST_ACTUAL, actualL100.toFloat())
-            .apply()
+        prefs(context).edit {
+            remove(KEY_START_ODO)
+            remove(KEY_START_TIME)
+            putFloat(KEY_FACTOR, newFactor)
+            putFloat(KEY_LAST_ACTUAL, actualL100.toFloat())
+        }
         return Result(distanceKm, fuelL.toDouble(), actualL100, estL100, newFactor)
     }
 }

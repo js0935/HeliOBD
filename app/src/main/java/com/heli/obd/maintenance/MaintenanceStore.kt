@@ -6,6 +6,7 @@
 package com.heli.obd.maintenance
 
 import android.content.Context
+import androidx.core.content.edit
 
 /**
  * 保養提醒資料層：SharedPreferences 持久化。
@@ -16,24 +17,24 @@ class MaintenanceStore(context: Context) {
 
     var lastServiceKm: Int
         get() = prefs.getInt(KEY_LAST_KM, 0)
-        set(value) = prefs.edit().putInt(KEY_LAST_KM, value).apply()
+        set(value) = prefs.edit { putInt(KEY_LAST_KM, value) }
 
     var lastServiceDateMs: Long
         get() = prefs.getLong(KEY_LAST_DATE, System.currentTimeMillis())
-        set(value) = prefs.edit().putLong(KEY_LAST_DATE, value).apply()
+        set(value) = prefs.edit { putLong(KEY_LAST_DATE, value) }
 
     var serviceIntervalKm: Int
         get() = prefs.getInt(KEY_INTERVAL_KM, 3000)
-        set(value) = prefs.edit().putInt(KEY_INTERVAL_KM, value).apply()
+        set(value) = prefs.edit { putInt(KEY_INTERVAL_KM, value) }
 
     var serviceIntervalDays: Int
         get() = prefs.getInt(KEY_INTERVAL_DAYS, 180)
-        set(value) = prefs.edit().putInt(KEY_INTERVAL_DAYS, value).apply()
+        set(value) = prefs.edit { putInt(KEY_INTERVAL_DAYS, value) }
 
     /** 里程累積估計（由車速積分得出，跨啟動保存） */
     var currentKm: Int
         get() = prefs.getInt(KEY_CURRENT_KM, 0)
-        set(value) = prefs.edit().putInt(KEY_CURRENT_KM, value).apply()
+        set(value) = prefs.edit { putInt(KEY_CURRENT_KM, value) }
 
     fun remainingKm(): Int? {
         if (lastServiceKm <= 0) return null

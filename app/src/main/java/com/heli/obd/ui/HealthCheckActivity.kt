@@ -15,6 +15,7 @@ import android.widget.TextView
 import android.widget.Toast
 import com.heli.obd.BaseActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.isNotEmpty
 import androidx.lifecycle.lifecycleScope
 import com.heli.obd.MainActivity
 import com.heli.obd.R
@@ -159,7 +160,7 @@ class HealthCheckActivity : BaseActivity(), ObdManager.Listener {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
-            if (subsystemContainer.childCount > 0) lp.topMargin = dp(8)
+            if (subsystemContainer.isNotEmpty()) lp.topMargin = dp(8)
             subsystemContainer.addView(row, lp)
         }
     }

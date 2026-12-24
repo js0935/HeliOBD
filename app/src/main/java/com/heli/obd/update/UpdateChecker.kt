@@ -8,6 +8,7 @@ package com.heli.obd.update
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import androidx.core.content.edit
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -36,7 +37,7 @@ object UpdateChecker {
 
     fun setAutoUpdateEnabled(context: Context, enabled: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putBoolean(KEY_AUTO_UPDATE, enabled).apply()
+            .edit { putBoolean(KEY_AUTO_UPDATE, enabled) }
     }
 
     data class Release(

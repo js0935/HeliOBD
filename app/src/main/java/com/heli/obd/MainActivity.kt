@@ -18,6 +18,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.edit
+import androidx.core.net.toUri
+import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.heli.obd.elm.AlertMonitor
 import com.heli.obd.elm.DemoConfig
@@ -27,6 +30,7 @@ import com.heli.obd.update.UpdateChecker
 import com.heli.obd.ui.AccelerationActivity
 import com.heli.obd.ui.AiDiagnoseActivity
 import com.heli.obd.ui.AlertsActivity
+import com.heli.obd.ui.AnalyticsDashboardActivity
 import com.heli.obd.ui.CompareActivity
 import com.heli.obd.ui.ConnectionDiagActivity
 import com.heli.obd.ui.ProDiagActivity
@@ -99,6 +103,7 @@ class MainActivity : BaseActivity() {
         Entry(R.drawable.ic_ai, R.string.feat_ai_diag, R.string.feat_desc_ai_diag),
         Entry(R.drawable.ic_trip, R.string.feat_trip_review, R.string.feat_desc_trip_review),
         Entry(R.drawable.ic_compare, R.string.feat_data_compare, R.string.feat_desc_data_compare),
+        Entry(R.drawable.ic_chart, R.string.feat_analytics, R.string.feat_desc_analytics),
     Entry(R.drawable.ic_multi, R.string.feat_multi_car, R.string.feat_desc_multi_car),
     Entry(R.drawable.ic_hud, R.string.feat_hud, R.string.feat_desc_hud),
         Entry(R.drawable.ic_alert, R.string.feat_alerts, R.string.feat_desc_alerts),
@@ -204,10 +209,10 @@ class MainActivity : BaseActivity() {
                 isFocusable = true
                 setPadding(0, dp(12), 0, dp(4))
                 setOnClickListener {
-                    val willCollapse = grid.visibility == View.VISIBLE
+                    val willCollapse = grid.isVisible
                     grid.visibility = if (willCollapse) View.GONE else View.VISIBLE
                     arrow.text = if (willCollapse) "▸" else "▾"
-                    mainUiPrefs.edit().putBoolean(catCollapseKey(category), willCollapse).apply()
+                    mainUiPrefs.edit { putBoolean(catCollapseKey(category), willCollapse) }
                 }
             }
             titleRow.addView(
@@ -466,7 +471,8 @@ class MainActivity : BaseActivity() {
         R.string.feat_accel, R.string.feat_dyno, R.string.feat_live_fuel,
         R.string.feat_skid_pad -> Category.PERFORMANCE
 
-        R.string.feat_trip_review, R.string.feat_data_compare, R.string.feat_data_logger,
+        R.string.feat_trip_review, R.string.feat_data_compare, R.string.feat_analytics,
+        R.string.feat_data_logger,
         R.string.feat_chart, R.string.feat_fuel, R.string.feat_score -> Category.TRIP_DATA
 
         R.string.feat_multi_car, R.string.feat_alerts, R.string.feat_maintenance,
@@ -494,6 +500,7 @@ class MainActivity : BaseActivity() {
             R.string.feat_ai_diag -> AiDiagnoseActivity::class.java
             R.string.feat_trip_review -> TripActivity::class.java
             R.string.feat_data_compare -> CompareActivity::class.java
+            R.string.feat_analytics -> AnalyticsDashboardActivity::class.java
             R.string.feat_multi_car -> VehiclesActivity::class.java
             R.string.feat_hud -> HudActivity::class.java
             R.string.feat_alerts -> AlertsActivity::class.java

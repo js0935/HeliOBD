@@ -6,6 +6,7 @@
 package com.heli.obd.backup
 
 import android.content.Context
+import androidx.core.content.edit
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -13,10 +14,12 @@ import java.io.File
 /**
  * 設定備份 / 還原：將所有 SharedPreferences 與 files 目錄下的使用者資料
  * 打包為單一 JSON 字串，可匯出至雲端（Google Drive 等）或本地儲存。
+ *
+ * v2 起納入目錄型資料（trips / datalog / charts），避免還原後行程與錄製資料遺失。
  */
 object BackupStore {
 
-    const val VERSION = 1
+    const val VERSION = 2
 
     private val PREFS_NAMES = listOf(
         "obd_prefs",
@@ -37,6 +40,12 @@ object BackupStore {
         "vehicles.json",
         "leaf_battery.json",
         "accel_scores.json",
+    )
+
+    private val DIR_NAMES = listOf(
+        "trips",
+        "datalog",
+        "charts",
     )
 
     /** 產生備份 JSON 字串。 */
@@ -64,34 +73,49 @@ object BackupStore {
             }
         }
         root.put("files", files)
+
+        val dirs = JSONObject()
+        DIR_NAMES.forEach { dirName ->
+            val dir = File(context.filesDir, dirName)
+            if (dir.isDirectory) {
+                val entries = JSONObject()
+                dir.listFiles()?.filter { it.isFile }?.forEach { f ->
+                    runCatching { entries.put(f.name, f.readText()) }
+                }
+                if (entries.length() > 0) dirs.put(dirName, entries)
+            }
+        }
+        root.put("dirs", dirs)
         return root.toString()
     }
 
     /**
-     * 從備份 JSON 還原。回傳成功還原的項目數；JSON 格式錯誤時回傳 -1。
+     * 從備份 JSON 還原。回傳成功還原的項目數；
+     * JSON 格式錯誤或備份版本高於目前支援版本時回傳 -1。
      */
     fun import(context: Context, json: String): Int {
         val root = runCatching { JSONObject(json) }.getOrNull() ?: return -1
+        if (root.optInt("version", 1) > VERSION) return -1
         var restored = 0
 
         root.optJSONObject("prefs")?.let { prefs ->
             prefs.keys().forEach { name ->
                 val entries = prefs.optJSONObject(name) ?: return@forEach
-                val editor = context.getSharedPreferences(name, Context.MODE_PRIVATE).edit()
-                entries.keys().forEach { key ->
-                    decodeValue(entries.optJSONObject(key))?.let { (type, value) ->
-                        when (type) {
-                            "string" -> editor.putString(key, value as String)
-                            "boolean" -> editor.putBoolean(key, value as Boolean)
-                            "int" -> editor.putInt(key, (value as Number).toInt())
-                            "long" -> editor.putLong(key, (value as Number).toLong())
-                            "float" -> editor.putFloat(key, (value as Number).toFloat())
-                            "stringset" -> editor.putStringSet(key, (value as? List<*>)?.map { it.toString() }?.toSet())
+                context.getSharedPreferences(name, Context.MODE_PRIVATE).edit {
+                    entries.keys().forEach { key ->
+                        decodeValue(entries.optJSONObject(key))?.let { (type, value) ->
+                            when (type) {
+                                "string" -> putString(key, value as String)
+                                "boolean" -> putBoolean(key, value as Boolean)
+                                "int" -> putInt(key, (value as Number).toInt())
+                                "long" -> putLong(key, (value as Number).toLong())
+                                "float" -> putFloat(key, (value as Number).toFloat())
+                                "stringset" -> putStringSet(key, (value as? List<*>)?.map { it.toString() }?.toSet())
+                            }
+                            restored++
                         }
-                        restored++
                     }
                 }
-                editor.apply()
             }
         }
 
@@ -105,10 +129,27 @@ object BackupStore {
                 }
             }
         }
+
+        root.optJSONObject("dirs")?.let { dirs ->
+            dirs.keys().forEach { dirName ->
+                if (dirName !in DIR_NAMES) return@forEach
+                val entries = dirs.optJSONObject(dirName) ?: return@forEach
+                val dir = File(context.filesDir, dirName).apply { mkdirs() }
+                entries.keys().forEach { fileName ->
+                    if (fileName.contains('/') || fileName.contains('\\') || fileName.contains("..")) {
+                        return@forEach
+                    }
+                    val content = entries.optString(fileName)
+                    runCatching { File(dir, fileName).writeText(content) }.onSuccess {
+                        restored++
+                    }
+                }
+            }
+        }
         return restored
     }
 
-    private fun encodeValue(v: Any?): JSONObject = JSONObject().apply {
+    internal fun encodeValue(v: Any?): JSONObject = JSONObject().apply {
         when (v) {
             is String -> { put("t", "string"); put("v", v) }
             is Boolean -> { put("t", "boolean"); put("v", v) }
@@ -126,7 +167,7 @@ object BackupStore {
         }
     }
 
-    private fun decodeValue(obj: JSONObject?): Pair<String, Any>? {
+    internal fun decodeValue(obj: JSONObject?): Pair<String, Any>? {
         if (obj == null) return null
         val t = obj.optString("t")
         val v = obj.opt("v") ?: return null
