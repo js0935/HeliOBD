@@ -1,6 +1,7 @@
 ﻿plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.detekt)
 }
 
 import java.util.Properties
@@ -39,8 +40,8 @@ android {
         applicationId = "com.heli.obd"
         minSdk = 26
         targetSdk = 36
-        versionCode = 36
-        versionName = "0.6.0"
+        versionCode = 37
+        versionName = "0.6.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GITHUB_TOKEN", kotlinStringLiteral(embeddedGithubToken))
         buildConfigField("String", "LLM_API_KEY", kotlinStringLiteral(embeddedLlmApiKey))
@@ -100,4 +101,27 @@ dependencies {
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.espresso.core)
+}
+
+// ===== detekt 靜態分析（基線：config/detekt/baseline.xml，只擋新違規） =====
+detekt {
+    buildUponDefaultConfig = true
+    allRules = false
+    config.setFrom(files("$rootDir/config/detekt/detekt.yml"))
+    baseline = file("$rootDir/config/detekt/baseline.xml")
+    source.setFrom(files("src/main/java", "src/test/java", "src/androidTest/java"))
+    parallel = true
+}
+tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
+    jvmTarget = "17"
+    reports {
+        html.required.set(true)
+        xml.required.set(false)
+        txt.required.set(false)
+        sarif.required.set(false)
+        md.required.set(false)
+    }
+}
+tasks.withType<io.gitlab.arturbosch.detekt.DetektCreateBaselineTask>().configureEach {
+    jvmTarget = "17"
 }

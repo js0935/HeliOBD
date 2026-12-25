@@ -1,0 +1,44 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:CompareActivity.kt$CompareActivity$aVal != null &amp;&amp; bVal != null &amp;&amp; aVal is Double &amp;&amp; bVal is Double</ID>
+    <ID>ComplexCondition:CspCodec.kt$CspCodec$name.isEmpty() || mode.isEmpty() || pid.isEmpty() || equation.isEmpty()</ID>
+    <ID>ComplexCondition:DynoActivity.kt$DynoActivity$weight == null || weight &lt;= 0 || seconds == null || seconds &lt;= 0</ID>
+    <ID>ComplexCondition:FuelLogActivity.kt$FuelLogActivity$odo == null || odo &lt;= 0 || liters == null || liters &lt;= 0f</ID>
+    <ID>ComplexCondition:LiveFuelActivity.kt$LiveFuelActivity$odometer == null || odometer &lt;= 0 || liters == null || liters &lt;= 0</ID>
+    <ID>ComplexCondition:ObdManager.kt$ObdManager$key != null &amp;&amp; key != "rpm" &amp;&amp; key != "speed" &amp;&amp; key != "coolant" &amp;&amp; key != "voltage"</ID>
+    <ID>ComplexCondition:TripActivity.kt$TripActivity$odo != null &amp;&amp; fuel != null &amp;&amp; odo &gt; 0f &amp;&amp; fuel &gt; 0f</ID>
+    <ID>ComplexCondition:TripRecorder.kt$TripRecorder.&lt;no name provided&gt;$speed == 0 &amp;&amp; rpm &gt; 0 &amp;&amp; dtSec &gt; 0 &amp;&amp; dtSec &lt; 5</ID>
+    <ID>ComplexCondition:VwtpFormulaEngine.kt$VwtpFormulaEngine$c == '0' &amp;&amp; i + 1 &lt; text.length &amp;&amp; (text[i + 1] == 'x' || text[i + 1] == 'X')</ID>
+    <ID>ComplexCondition:VwtpFormulaEngine.kt$VwtpFormulaEngine$j &lt; text.length &amp;&amp; (text[j].isDigit() || text[j] in 'a'..'f' || text[j] in 'A'..'F')</ID>
+    <ID>CyclomaticComplexMethod:ElmState.kt$ElmState$fun update(rawCmd: String?)</ID>
+    <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$private fun onEntryClick(entry: Entry)</ID>
+    <ID>CyclomaticComplexMethod:ObdManager.kt$ObdManager$fun readAllExtras(): ExtrasSnapshot</ID>
+    <ID>CyclomaticComplexMethod:ObdManager.kt$ObdManager$fun readFreezeFrame(frame: Int = 0): FreezeFrame?</ID>
+    <ID>CyclomaticComplexMethod:ObdManager.kt$ObdManager$fun requestLiveData(): LiveData?</ID>
+    <ID>CyclomaticComplexMethod:PidEvaluator.kt$PidEvaluator$private fun tokenize(text: String, raw: IntArray): List&lt;Token&gt;</ID>
+    <ID>CyclomaticComplexMethod:VwtpFormulaEngine.kt$VwtpFormulaEngine$private fun tokenize(text: String): List&lt;Token&gt;</ID>
+    <ID>EmptyFunctionBlock:AccelerationActivity.kt$AccelerationActivity${}</ID>
+    <ID>EmptyFunctionBlock:AiDiagnoseActivity.kt$AiDiagnoseActivity.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:AlertMonitor.kt$AlertMonitor.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:CustomPidActivity.kt$CustomPidActivity.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:EngineSoundActivity.kt$EngineSoundActivity.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:SkidPadActivity.kt$SkidPadActivity${ }</ID>
+    <ID>EmptyFunctionBlock:TripRecorder.kt$TripRecorder.&lt;no name provided&gt;${}</ID>
+    <ID>EmptyFunctionBlock:VwtpSensorsActivity.kt$VwtpSensorsActivity.&lt;no name provided&gt;${}</ID>
+    <ID>LargeClass:ObdManager.kt$ObdManager</ID>
+    <ID>SwallowedException:DataLoggerActivity.kt$DataLoggerActivity.Companion$e: Exception</ID>
+    <ID>SwallowedException:DtcActivity.kt$DtcActivity$e: Exception</ID>
+    <ID>SwallowedException:LlmClient.kt$LlmClient$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:AiDiagnoseActivity.kt$AiDiagnoseActivity$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:DataLoggerActivity.kt$DataLoggerActivity.Companion$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:DtcActivity.kt$DtcActivity$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:LicenseValidator.kt$LicenseValidator$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:LlmClient.kt$LlmClient$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ObdManager.kt$ObdManager$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SettingsActivity.kt$SettingsActivity$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:WebDavClient.kt$WebDavClient$e: Exception</ID>
+    <ID>TooManyFunctions:ObdManager.kt$ObdManager</ID>
+  </CurrentIssues>
+</SmellBaseline>

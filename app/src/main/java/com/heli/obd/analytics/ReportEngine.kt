@@ -5,6 +5,9 @@
  */
 package com.heli.obd.analytics
 
+import com.heli.obd.R
+import com.heli.obd.core.Res
+
 import com.heli.obd.trip.TripRecorder
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -49,18 +52,22 @@ object ReportEngine {
             .append(escape(dateFmt.format(Date(generatedAtMs)))).append(" UTC</div>")
 
         sb.append("<div class=\"kpi\">")
-        kpiCard(sb, "行程數", kpi.tripCount.toString())
-        kpiCard(sb, "總里程 (km)", fmt(kpi.totalDistanceKm, 1))
-        kpiCard(sb, "總時長", AnalyticsEngine.formatDuration(kpi.totalDurationSec))
-        kpiCard(sb, "平均油耗 (L/100km)", fmt(kpi.avgFuelL100Km, 1))
-        kpiCard(sb, "平均速度 (km/h)", fmt(kpi.avgSpeedKmh, 1))
-        kpiCard(sb, "最高速度 (km/h)", kpi.maxSpeed.toString())
-        kpiCard(sb, "總油量 (L)", fmt(kpi.totalFuelL, 2))
-        kpiCard(sb, "怠速時間", AnalyticsEngine.formatDuration(kpi.idleTimeSec))
+        kpiCard(sb, Res.str(R.string.report_kpi_trips), kpi.tripCount.toString())
+        kpiCard(sb, Res.str(R.string.report_kpi_distance), fmt(kpi.totalDistanceKm, 1))
+        kpiCard(sb, Res.str(R.string.report_kpi_duration), AnalyticsEngine.formatDuration(kpi.totalDurationSec))
+        kpiCard(sb, Res.str(R.string.report_kpi_fuel_econ), fmt(kpi.avgFuelL100Km, 1))
+        kpiCard(sb, Res.str(R.string.report_kpi_avg_speed), fmt(kpi.avgSpeedKmh, 1))
+        kpiCard(sb, Res.str(R.string.report_kpi_max_speed), kpi.maxSpeed.toString())
+        kpiCard(sb, Res.str(R.string.report_kpi_fuel_total), fmt(kpi.totalFuelL, 2))
+        kpiCard(sb, Res.str(R.string.report_kpi_idle), AnalyticsEngine.formatDuration(kpi.idleTimeSec))
         sb.append("</div>")
 
-        sb.append("<h2>月度彙總</h2><table><tr><th>月份</th><th>行程數</th>")
-            .append("<th>里程 (km)</th><th>油量 (L)</th><th>油耗 (L/100km)</th></tr>")
+        sb.append("<h2>").append(Res.str(R.string.report_h2_monthly)).append("</h2><table><tr><th>")
+            .append(Res.str(R.string.report_th_month)).append("</th><th>")
+            .append(Res.str(R.string.report_th_trips)).append("</th><th>")
+            .append(Res.str(R.string.report_th_distance)).append("</th><th>")
+            .append(Res.str(R.string.report_th_fuel)).append("</th><th>")
+            .append(Res.str(R.string.report_th_economy)).append("</th></tr>")
         months.forEach { m ->
             sb.append("<tr><td>").append(escape(m.yearMonth)).append("</td>")
                 .append("<td>").append(m.tripCount).append("</td>")
@@ -70,8 +77,13 @@ object ReportEngine {
         }
         sb.append("</table>")
 
-        sb.append("<h2>行程明細</h2><table><tr><th>日期</th><th>里程 (km)</th>")
-            .append("<th>時長</th><th>最高速 (km/h)</th><th>油耗 (L/100km)</th><th>油量 (L)</th></tr>")
+        sb.append("<h2>").append(Res.str(R.string.report_h2_trips)).append("</h2><table><tr><th>")
+            .append(Res.str(R.string.report_th_date)).append("</th><th>")
+            .append(Res.str(R.string.report_th_distance)).append("</th><th>")
+            .append(Res.str(R.string.report_th_duration)).append("</th><th>")
+            .append(Res.str(R.string.report_th_max_speed)).append("</th><th>")
+            .append(Res.str(R.string.report_th_economy)).append("</th><th>")
+            .append(Res.str(R.string.report_th_fuel)).append("</th></tr>")
         trips.sortedByDescending { it.startTime }.forEach { t ->
             sb.append("<tr><td>").append(escape(dayFmt.format(Date(t.startTime)))).append("</td>")
                 .append("<td>").append(fmt(t.distanceKm, 1)).append("</td>")

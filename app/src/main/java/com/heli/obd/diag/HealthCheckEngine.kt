@@ -57,8 +57,19 @@ object HealthCheckEngine {
     // 汽機車向閾值：水溫 / 電壓 / 負載 / 寬域 AFR（階梯由窄到寬，依序比對）
     val COOLANT_T = RangeThreshold(70f, 100f, 70f, 104f, 70f, 110f)
     val VOLTAGE_T = RangeThreshold(12.0f, 15.0f, 11.8f, 15.2f, 11.0f, 16.0f)
+    /** 24V 系統（大車／貨車）電壓門檻 */
+    val VOLTAGE_T_24V = RangeThreshold(26.0f, 28.5f, 24.0f, 29.0f, 22.0f, 30.0f)
     val LOAD_T = RangeThreshold(0f, 70f, 0f, 85f, 0f, 95f)
     val AFR_T = RangeThreshold(13.5f, 15.5f, 12.5f, 16.5f, 11.5f, 17.5f)
+
+    /** 依量測電壓自動判斷 12V / 24V 系統（> 18V 視為 24V） */
+    fun is24vSystem(voltage: Float): Boolean = voltage > 18f
+
+    fun voltageThreshold(voltage: Float): RangeThreshold = if (is24vSystem(voltage)) VOLTAGE_T_24V else VOLTAGE_T
+
+    fun lowVoltageLimit(voltage: Float): Float = if (is24vSystem(voltage)) 25.0f else 13.0f
+
+    fun highVoltageLimit(voltage: Float): Float = if (is24vSystem(voltage)) 29.0f else 15.5f
 
     private fun scoreRange(value: Float, t: RangeThreshold): Int = when {
         value in t.normalLow..t.normalHigh -> SCORE_OK
@@ -82,7 +93,7 @@ object HealthCheckEngine {
         Subsystem.ENGINE to (data.load?.let { scoreRange(it.toFloat(), LOAD_T) } ?: SCORE_OK),
         Subsystem.FUEL to (data.fuelTrim?.let { scoreAbs(it, 10f, 15f, 25f) } ?: SCORE_OK),
         Subsystem.COOLING to (data.coolant?.let { scoreRange(it.toFloat(), COOLANT_T) } ?: SCORE_OK),
-        Subsystem.ELECTRICAL to (data.voltage?.let { scoreRange(it, VOLTAGE_T) } ?: SCORE_OK),
+        Subsystem.ELECTRICAL to (data.voltage?.let { scoreRange(it, voltageThreshold(it)) } ?: SCORE_OK),
         Subsystem.EMISSIONS to (data.afr?.let { scoreRange(it, AFR_T) } ?: SCORE_OK),
     )
 
@@ -119,10 +130,14 @@ object HealthCheckEngine {
         },
         LiveRule(R.string.hc_rule_low_voltage, R.string.hc_advice_low_voltage,
             DiagnosisEngine.Severity.WARNING, 0.7f) {
-            it.voltage != null && it.rpm != null && it.voltage < 13.0f && it.rpm > 500
+            val v = it.voltage
+            v != null && it.rpm != null && it.rpm > 500 && v < lowVoltageLimit(v)
         },
         LiveRule(R.string.hc_rule_voltage_reg, R.string.hc_advice_voltage_reg,
-            DiagnosisEngine.Severity.CRITICAL, 0.85f) { it.voltage != null && it.voltage > 15.5f },
+            DiagnosisEngine.Severity.CRITICAL, 0.85f) {
+            val v = it.voltage
+            v != null && v > highVoltageLimit(v)
+        },
         LiveRule(R.string.hc_rule_fuel_trim, R.string.hc_advice_fuel_trim,
             DiagnosisEngine.Severity.WARNING, 0.75f) { it.fuelTrim != null && abs(it.fuelTrim) > 15f },
         LiveRule(R.string.hc_rule_maf_low, R.string.hc_advice_maf_low,

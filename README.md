@@ -1,6 +1,10 @@
 # HeliOBD
 
 [![Android CI](https://github.com/js0935/HeliOBD/actions/workflows/android.yml/badge.svg)](https://github.com/js0935/HeliOBD/actions/workflows/android.yml)
+[![Latest release](https://img.shields.io/github/v/release/js0935/HeliOBD?display_name=tag&sort=semver)](https://github.com/js0935/HeliOBD/releases/latest)
+[![Total downloads](https://img.shields.io/github/downloads/js0935/HeliOBD/total)](https://github.com/js0935/HeliOBD/releases)
+[![Latest release downloads](https://img.shields.io/github/downloads/js0935/HeliOBD/latest)](https://github.com/js0935/HeliOBD/releases/latest)
+[![License](https://img.shields.io/github/license/js0935/HeliOBD)](LICENSE)
 
 **汽機車 OBD-II 車機檢測 App**（Android 8.0+，直向介面）
 
@@ -20,6 +24,7 @@ HeliOBD 是一套專為汽機車維修與車主設計的 OBD-II 診斷工具，�
 - [版本歷史](#版本歷史)
 - [常見問題](#常見問題)
 - [授權條款](#授權條款)
+- [下載次數](#下載次數)
 
 ---
 
@@ -416,6 +421,7 @@ App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選�
 
 | 版本 | 內容 |
 |---|---|
+| v0.6.1 | 電壓量測支援 24V 系統＋工程品質（versionCode 37）：① 即時數據電瓶電壓錶上限由 16V 改為 **30V**，12V 與 24V 系統都能顯示；紅線依量測值自動切換（≤18V：低於 11.5V／高於 15.5V；>18V：低於 23V／高於 29V），精簡模式電壓錶、數據回放圖、行程回顧電壓曲線同步改 30V 量程；② `HealthCheckEngine` 電壓評分／規則與 `AlertMonitor` 預設低電壓門檻自動判斷 12V/24V 系統（新增 4 個測試）；③ 純 JVM 層字串 i18n（新增 `core/Res.kt`，`PidEvaluator`／`LlmClient`／`ReportEngine`／`WebDavClient` 45 條訊息改字串資源，測試改英文 fallback）；④ 新增 **detekt** 靜態分析（`config/detekt/detekt.yml`＋baseline 48 項＋CI step）；⑤ UiSmokeTest 4→8 個（Chart／RealtimeChart／AiDiagnose／Dtc），CI 新增 `instrumented` job（emulator API 30）；⑥ 新增日文 `values-ja` 與簡體中文 `values-zh-rCN` 翻譯（LLM 批次翻譯＋placeholder 驗證）；⑦ 新增 `docs/privacy-policy.md`、`docs/store/listing-zh-TW.md` |
 | v0.6.0 | 工程基礎與可及性（versionCode 36）：新增 `LICENSE`（MIT）與 `CHANGELOG.md`；桌面長按捷徑（`res/xml/shortcuts.xml`：即時數據／故障碼／AI 診斷／數據曲線）；圖表加入 TalkBack 內容描述（`chart_content_desc`，ChartActivity 動態更新、即時曲線圖用固定描述）；使用者可見訊息 i18n 抽離（`DtcUpdater`、`ObdManager` ECU 離線、`SettingsActivity` LOG 分享錯誤、`LogUploader` 分享 chooser 標題）並補英文；「最多只能選 N 項」改用 `<plurals>` 消除 Lint `PluralsCandidate` 警告 |
 | v0.5.9 | 「選擇訊號」對話框重新設計（versionCode 35）：原本用 `AlertDialog.setMultiChoiceItems`，在淺色主題下 `Theme.AppCompat.Dialog.Alert` 的清單文字仍是白字（`textColorAlertDialogListItem` 未設）造成白底白字、文字幾乎看不見。改為自訂圓角卡片對話框 `dialog_select_signals.xml`：每列有色點＋訊號名稱＋目前數值（依單位制換算）＋勾選框、標題下方顯示「已選 n／最多 6 項」、清單過長可捲動並限制高度、底部「全部清除／完成」按鈕；`Theme.HeliOBD.Dialog` 也補上 `textColorAlertDialogListItem`、`colorControlNormal/Activated`，其餘 AlertDialog 文字色一併修正 |
 | v0.5.8 | 圖表繪製大修（versionCode 34）：① 即時曲線（`ChartView`）與行程回顧（`TripChartView`）改為「每序列依可見樣本自動縮放」（新增 `ChartScale.autoRange`），RPM 12000 上限不再把怠速、車速、AFR 等低值曲線壓在底部擠成一團，每條線各自撐滿繪圖區；② 圖例／統計改為自動換行，6 個訊號不再被寬度截斷；③ 歷史數據圖（`DataChartView`）改為每系列獨立一軌（分軌顯示），曲線不再互相重疊；④ 所有圖表文字改以 dp 縮放（原本寫死 px，高密度螢幕上小到看不清）；⑤ 新增 `ChartScaleTest` 6 個單元測試 |
@@ -505,3 +511,25 @@ App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選�
 
 - 可自由使用、修改、再散布（含商業用途），需保留著作權與授權聲明。
 - 軟體按「現狀」提供，不負任何明示或默示的擔保責任；使用 OBD 診斷功能（尤其清除故障碼、寫入類操作）請自行評估風險。
+
+---
+
+## 下載次數
+
+![Total downloads](https://img.shields.io/github/downloads/js0935/HeliOBD/total)
+![Latest release downloads](https://img.shields.io/github/downloads/js0935/HeliOBD/latest)
+
+上方的徽章由 [shields.io](https://shields.io/) 即時統計 GitHub Releases 的下載次數（總計與最新版本）。
+想自己查每個版本的下載數，用 GitHub CLI：
+
+```bash
+# 每個 Release 的 APK 下載次數（tag 與次數）
+gh api repos/js0935/HeliOBD/releases --paginate \
+  --jq '.[] | "\(.tag_name)\t\([.assets[].download_count] | add // 0)"'
+
+# 總下載次數
+gh api repos/js0935/HeliOBD/releases --paginate \
+  --jq '[.[].assets[].download_count] | add'
+```
+
+或直接用 repo 內腳本：`bash scripts/download-stats.sh`

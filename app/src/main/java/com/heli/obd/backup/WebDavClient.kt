@@ -5,6 +5,9 @@
  */
 package com.heli.obd.backup
 
+import com.heli.obd.R
+import com.heli.obd.core.Res
+
 import android.content.Context
 import androidx.core.content.edit
 import java.net.HttpURLConnection
@@ -70,7 +73,7 @@ object WebDavClient {
 
     /** 上傳內容（阻塞呼叫）；成功回傳 null，失敗回傳錯誤訊息 */
     fun upload(config: Config, content: String, fileName: String = REMOTE_FILE): String? {
-        if (!isConfigured(config)) return "WebDAV 尚未設定"
+        if (!isConfigured(config)) return Res.str(R.string.webdav_not_configured)
         val conn = URL(buildRemoteUrl(config.baseUrl, fileName)).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = "PUT"
@@ -85,7 +88,7 @@ object WebDavClient {
             val code = conn.responseCode
             return if (code in 200..299) null else "HTTP $code"
         } catch (e: Exception) {
-            return e.message ?: "上傳失敗"
+            return e.message ?: Res.str(R.string.webdav_upload_failed)
         } finally {
             conn.disconnect()
         }

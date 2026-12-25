@@ -57,6 +57,10 @@ class ObdMonitorActivity : BaseActivity(), ObdManager.Listener {
     private lateinit var speedGauge: GaugeView
     private lateinit var tempGauge: GaugeView
     private lateinit var voltageGauge: GaugeView
+
+    /** 電壓錶量程固定 30V（涵蓋 12V / 24V 系統）；紅線門檻依實際電壓自動調整 */
+    private var voltageRedBelow = 11.5f
+    private var voltageRedFrom = 15.5f
     private lateinit var powerText: TextView
     private lateinit var torqueText: TextView
     private lateinit var fuelTrimText: TextView
@@ -391,7 +395,10 @@ class ObdMonitorActivity : BaseActivity(), ObdManager.Listener {
         data.rpm?.let { rpmGauge.setValue(it.toFloat()) }
         data.speed?.let { speedGauge.setValue(unitSystem.speed(it.toFloat())) }
         data.coolant?.let { tempGauge.setValue(unitSystem.temp(it.toFloat())) }
-        data.voltage?.let { voltageGauge.setValue(it) }
+        data.voltage?.let {
+            voltageGauge.setValue(it)
+            applyVoltageSystem(it)
+        }
         renderPower(data)
         renderFuelTrim(data.fuelTrim)
         renderAfr(data.afr)
@@ -741,7 +748,7 @@ class ObdMonitorActivity : BaseActivity(), ObdManager.Listener {
                 focusTitle.text = getString(R.string.obd_voltage)
                 rpmGauge.setColor(0xFF3498DB.toInt())
                 rpmGauge.setUnit("V")
-                rpmGauge.setRange(maxValue = 16f, redBelowValue = 11.5f)
+                rpmGauge.setRange(maxValue = VOLTAGE_MAX, redFromValue = voltageRedFrom, redBelowValue = voltageRedBelow)
             }
             else -> {
                 focusTitle.text = getString(R.string.obd_rpm)
@@ -767,7 +774,10 @@ class ObdMonitorActivity : BaseActivity(), ObdManager.Listener {
         when (focusKey) {
             "speed" -> data.speed?.let { rpmGauge.setValue(unitSystem.speed(it.toFloat())) }
             "coolant" -> data.coolant?.let { rpmGauge.setValue(unitSystem.temp(it.toFloat())) }
-            "voltage" -> data.voltage?.let { rpmGauge.setValue(it) }
+            "voltage" -> data.voltage?.let {
+                rpmGauge.setValue(it)
+                applyVoltageSystem(it)
+            }
             else -> data.rpm?.let { rpmGauge.setValue(it.toFloat()) }
         }
     }
@@ -776,8 +786,25 @@ class ObdMonitorActivity : BaseActivity(), ObdManager.Listener {
         rpmGauge.setUnit("RPM")
         rpmGauge.setRange(maxValue = 12000f, redFromValue = 9000f)
         voltageGauge.setUnit("V")
-        voltageGauge.setRange(maxValue = 16f, redBelowValue = 11.5f)
+        voltageGauge.setRange(maxValue = VOLTAGE_MAX, redFromValue = voltageRedFrom, redBelowValue = voltageRedBelow)
         applyUnitToGauges()
+    }
+
+    /**
+     * 電壓錶固定 30V 量程（12V 與 24V 系統都能顯示），紅線依量測值自動切換：
+     * 12V 系統（≤18V）：低於 11.5V 紅、高於 15.5V 紅；24V 系統（>18V）：低於 23V 紅、高於 29V 紅。
+     */
+    private fun applyVoltageSystem(voltage: Float) {
+        val is24v = voltage > 18f
+        val redBelow = if (is24v) 23f else 11.5f
+        val redFrom = if (is24v) 29f else 15.5f
+        if (redBelow == voltageRedBelow && redFrom == voltageRedFrom) return
+        voltageRedBelow = redBelow
+        voltageRedFrom = redFrom
+        voltageGauge.setRange(maxValue = VOLTAGE_MAX, redFromValue = redFrom, redBelowValue = redBelow)
+        if (focusMode && focusKey == "voltage") {
+            rpmGauge.setRange(maxValue = VOLTAGE_MAX, redFromValue = redFrom, redBelowValue = redBelow)
+        }
     }
 
     private fun renderState(state: ObdManager.State) {
@@ -813,6 +840,8 @@ class ObdMonitorActivity : BaseActivity(), ObdManager.Listener {
     }
 
     companion object {
+        /** 電瓶電壓錶上限（V）：同時支援 12V 與 24V 系統 */
+        private const val VOLTAGE_MAX = 30f
         private const val REQ_BT_PERMISSION = 100
         private const val PAGE_SIZE = 6
         private const val SWIPE_MIN_VELOCITY = 800f

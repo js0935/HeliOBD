@@ -64,6 +64,21 @@ class HealthCheckEngineTest {
     }
 
     @Test
+    fun `24V 系統電壓門檻自動切換`() {
+        assertFalse(HealthCheckEngine.is24vSystem(14.0f))
+        assertTrue(HealthCheckEngine.is24vSystem(27.5f))
+        // 12V 系統 13.8V 正常、24V 系統 27.5V 正常
+        assertEquals(100, HealthCheckEngine.scoreSubsystems(live(voltage = 13.8f))[HealthCheckEngine.Subsystem.ELECTRICAL])
+        assertEquals(100, HealthCheckEngine.scoreSubsystems(live(voltage = 27.5f))[HealthCheckEngine.Subsystem.ELECTRICAL])
+        // 20V 對兩者都不正常（12V 過高、24V 過低）
+        assertTrue(HealthCheckEngine.scoreSubsystems(live(voltage = 20.0f))[HealthCheckEngine.Subsystem.ELECTRICAL]!! < 100)
+        assertEquals(25.0f, HealthCheckEngine.lowVoltageLimit(27.5f), 0.01f)
+        assertEquals(13.0f, HealthCheckEngine.lowVoltageLimit(13.8f), 0.01f)
+        assertEquals(29.0f, HealthCheckEngine.highVoltageLimit(27.5f), 0.01f)
+        assertEquals(15.5f, HealthCheckEngine.highVoltageLimit(13.8f), 0.01f)
+    }
+
+    @Test
     fun `引擎負載與燃油修正與空燃比評分`() {
         val loadSub = HealthCheckEngine.scoreSubsystems(live(load = 80))[HealthCheckEngine.Subsystem.ENGINE]
         assertEquals(85, loadSub)

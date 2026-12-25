@@ -261,7 +261,9 @@ class MainActivity : BaseActivity() {
             titleRow.addView(arrow)
             container.addView(titleRow)
 
-            val rows = items.chunked(3)
+            // 平板（sw600dp）一列 4 個入口，手機維持 3 個
+            val columns = if (resources.configuration.smallestScreenWidthDp >= 600) 4 else 3
+            val rows = items.chunked(columns)
             rows.forEachIndexed { rowIndex, rowEntries ->
                 val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                 rowEntries.forEachIndexed { index, entry ->

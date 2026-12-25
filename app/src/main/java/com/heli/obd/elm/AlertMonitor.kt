@@ -64,6 +64,8 @@ object AlertMonitor {
     private var cachedCoolantMax = 110
     private var cachedRpmMax = 9000
     private var cachedVoltageMin = 11.5f
+    /** 使用者是否在設定畫面自訂過電壓下限（未自訂時 12V/24V 系統自動選門檻） */
+    private var voltageMinCustom = false
 
     private val listener = object : ObdManager.Listener {
         override fun onStateChanged(state: ObdManager.State) {}
@@ -96,6 +98,7 @@ object AlertMonitor {
         cachedCoolantMax = p.getInt(KEY_COOLANT_MAX, 110)
         cachedRpmMax = p.getInt(KEY_RPM_MAX, 9000)
         cachedVoltageMin = p.getFloat(KEY_VOLTAGE_MIN, 11.5f)
+        voltageMinCustom = p.contains(KEY_VOLTAGE_MIN)
     }
 
     private fun checkValues(data: ObdManager.LiveData) {
@@ -118,7 +121,13 @@ object AlertMonitor {
             }
         }
         data.voltage?.let { voltage ->
-            if (voltage < cachedVoltageMin && now - lastVoltageAlert > ALERT_COOLDOWN_MS) {
+            // 未自訂門檻時依系統電壓自動判斷：12V 系統 11.5V、24V 系統 23.0V
+            val minV = when {
+                voltageMinCustom -> cachedVoltageMin
+                voltage > 18f -> 23.0f
+                else -> 11.5f
+            }
+            if (voltage < minV && now - lastVoltageAlert > ALERT_COOLDOWN_MS) {
                 lastVoltageAlert = now
                 val ctx = context ?: return
                 alert(ctx, ctx.getString(R.string.alert_msg_voltage, "%.1f".format(voltage)))

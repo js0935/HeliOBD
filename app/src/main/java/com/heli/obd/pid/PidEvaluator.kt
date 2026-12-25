@@ -5,6 +5,9 @@
  */
 package com.heli.obd.pid
 
+import com.heli.obd.R
+import com.heli.obd.core.Res
+
 /**
  * 自訂 PID 公式求值器：支援變數 A-H（raw 位元組 0-255）、數字、小數點與 + - * / ( ) 運算，
  * 以及比較（== != < <= > >=）、邏輯（&& || !）、逗號參數與常用函式。使用遞迴下降剖析。
@@ -29,7 +32,7 @@ object PidEvaluator {
 
         fun parse(): Double {
             val v = expr()
-            if (pos < tokens.size) throw IllegalArgumentException("意外的符號")
+            if (pos < tokens.size) throw IllegalArgumentException(Res.str(R.string.pid_err_unexpected_symbol))
             return v
         }
 
@@ -96,7 +99,7 @@ object PidEvaluator {
                     TokenType.DIV -> {
                         pos++
                         val d = unary()
-                        if (d == 0.0) throw IllegalArgumentException("除以零")
+                        if (d == 0.0) throw IllegalArgumentException(Res.str(R.string.pid_err_div_zero))
                         v /= d
                     }
                     else -> break
@@ -106,7 +109,7 @@ object PidEvaluator {
         }
 
         private fun unary(): Double {
-            if (pos >= tokens.size) throw IllegalArgumentException("意外的符號")
+            if (pos >= tokens.size) throw IllegalArgumentException(Res.str(R.string.pid_err_unexpected_symbol))
             return when (tokens[pos].type) {
                 TokenType.MINUS -> { pos++; -unary() }
                 TokenType.PLUS -> { pos++; unary() }
@@ -133,29 +136,29 @@ object PidEvaluator {
                     pos++
                     val v = expr()
                     if (pos >= tokens.size || tokens[pos].type != TokenType.RPAREN) {
-                        throw IllegalArgumentException("缺少右括號")
+                        throw IllegalArgumentException(Res.str(R.string.pid_err_missing_rparen))
                     }
                     pos++
                     v
                 }
-                else -> throw IllegalArgumentException("意外的符號")
+                else -> throw IllegalArgumentException(Res.str(R.string.pid_err_unexpected_symbol))
             }
         }
 
         private fun callFunction(name: String): Double {
             if (pos >= tokens.size || tokens[pos].type != TokenType.LPAREN) {
-                throw IllegalArgumentException("函式 $name 缺少左括號")
+                throw IllegalArgumentException(Res.str(R.string.pid_err_missing_lparen, name))
             }
             pos++
             val args = mutableListOf<Double>()
             if (pos < tokens.size && tokens[pos].type != TokenType.RPAREN) {
                 while (true) {
                     args.add(expr())
-                    if (pos >= tokens.size) throw IllegalArgumentException("函式 $name 參數不完整")
+                    if (pos >= tokens.size) throw IllegalArgumentException(Res.str(R.string.pid_err_incomplete_args, name))
                     when (tokens[pos].type) {
                         TokenType.COMMA -> { pos++; continue }
                         TokenType.RPAREN -> { pos++; break }
-                        else -> throw IllegalArgumentException("函式 $name 參數分隔錯誤")
+                        else -> throw IllegalArgumentException(Res.str(R.string.pid_err_arg_separator, name))
                     }
                 }
             } else {
@@ -242,12 +245,12 @@ object PidEvaluator {
                     requireCount(name, a, 3)
                     if (a[0] != 0.0) a[1] else a[2]
                 }
-                else -> throw IllegalArgumentException("不支援的函式：$name")
+                else -> throw IllegalArgumentException(Res.str(R.string.pid_err_unknown_function, name))
             }
         }
 
         private fun requireCount(name: String, a: List<Double>, expect: Int) {
-            if (a.size != expect) throw IllegalArgumentException("函式 $name 需要 $expect 個參數")
+            if (a.size != expect) throw IllegalArgumentException(Res.str(R.string.pid_err_arg_count, name, expect))
         }
 
         private fun toSigned(v: Long, bits: Int): Long {
@@ -308,10 +311,10 @@ object PidEvaluator {
                         tokens.add(Token(TokenType.IDENT, text = ident))
                     } else {
                         if (ident.length != 1 || ident[0] !in 'A'..'H') {
-                            throw IllegalArgumentException("不支援的識別字：$ident")
+                            throw IllegalArgumentException(Res.str(R.string.pid_err_unknown_ident, ident))
                         }
                         val idx = ident[0] - 'A'
-                        if (idx >= raw.size) throw IllegalArgumentException("缺少位元組")
+                        if (idx >= raw.size) throw IllegalArgumentException(Res.str(R.string.pid_err_missing_byte))
                         tokens.add(Token(TokenType.VARIABLE, raw[idx].toDouble()))
                     }
                 }
@@ -325,7 +328,7 @@ object PidEvaluator {
                 c == '=' -> {
                     if (i + 1 < text.length && text[i + 1] == '=') {
                         tokens.add(Token(TokenType.EQ)); i += 2
-                    } else throw IllegalArgumentException("單一 '=' 不是有效運算子")
+                    } else throw IllegalArgumentException(Res.str(R.string.pid_err_single_eq))
                 }
                 c == '!' -> {
                     if (i + 1 < text.length && text[i + 1] == '=') {
@@ -351,14 +354,14 @@ object PidEvaluator {
                 c == '&' -> {
                     if (i + 1 < text.length && text[i + 1] == '&') {
                         tokens.add(Token(TokenType.LOGIC_AND)); i += 2
-                    } else throw IllegalArgumentException("無法識別的字元：$c")
+                    } else throw IllegalArgumentException(Res.str(R.string.pid_err_bad_char, c))
                 }
                 c == '|' -> {
                     if (i + 1 < text.length && text[i + 1] == '|') {
                         tokens.add(Token(TokenType.LOGIC_OR)); i += 2
-                    } else throw IllegalArgumentException("無法識別的字元：$c")
+                    } else throw IllegalArgumentException(Res.str(R.string.pid_err_bad_char, c))
                 }
-                else -> throw IllegalArgumentException("無法識別的字元：$c")
+                else -> throw IllegalArgumentException(Res.str(R.string.pid_err_bad_char, c))
             }
         }
         return tokens

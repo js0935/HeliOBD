@@ -672,7 +672,7 @@ class TripActivity : BaseActivity() {
             TripChartView.Series("°C", 0f, 140f, Color.rgb(239, 68, 68)),
             TripChartView.Series("AFR", 10f, 20f, Color.rgb(168, 85, 247)),
             TripChartView.Series("FT%", -25f, 25f, Color.rgb(6, 182, 212)),
-            TripChartView.Series("V", 10f, 16f, Color.rgb(245, 158, 11)),
+            TripChartView.Series("V", 0f, 30f, Color.rgb(245, 158, 11)),
         )
     }
 }

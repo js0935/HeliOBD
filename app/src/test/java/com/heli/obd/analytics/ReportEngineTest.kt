@@ -45,7 +45,7 @@ class ReportEngineTest {
         val html = ReportEngine.buildHtml(trips, "My Trip Report", 1_700_000_000_000L)
         assertTrue(html.contains("<title>My Trip Report</title>"))
         assertTrue(html.contains("My Trip Report"))
-        assertTrue(html.contains("行程數"))
+        assertTrue(html.contains("Trips"))
         assertTrue(html.contains("2026-01"))
         assertTrue(html.contains("2026-02"))
         assertTrue(html.contains("12.5"))
@@ -66,9 +66,9 @@ class ReportEngineTest {
     @Test
     fun `buildHtml 空行程仍輸出表格與零值`() {
         val html = ReportEngine.buildHtml(emptyList(), "Empty", 0L)
-        assertTrue(html.contains("行程數"))
-        assertTrue(html.contains("月度彙總"))
-        assertTrue(html.contains("行程明細"))
+        assertTrue(html.contains("Trips"))
+        assertTrue(html.contains("Monthly summary"))
+        assertTrue(html.contains("Trip details"))
         assertTrue(html.contains("<div class=\"value\">0</div>"))
     }
 

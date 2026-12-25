@@ -8,6 +8,7 @@ package com.heli.obd
 import android.app.Application
 import androidx.appcompat.app.AppCompatDelegate
 import com.google.android.material.color.DynamicColors
+import com.heli.obd.core.Res
 import com.heli.obd.elm.ObdManager
 import com.heli.obd.license.LicenseManager
 
@@ -27,6 +28,7 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        Res.init(this)
         license = LicenseManager(this, PUBLIC_KEY_B64)
         applyAppearance()
         applyDynamicColor()

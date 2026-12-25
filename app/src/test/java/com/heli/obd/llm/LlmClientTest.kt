@@ -61,7 +61,7 @@ class LlmClientTest {
         val ex = assertThrows(LlmClient.LlmException::class.java) {
             LlmClient.parseAssistantText(raw)
         }
-        assertEquals("模型回傳空回應", ex.message)
+        assertEquals("Model returned an empty response", ex.message)
     }
 
     @Test
@@ -86,7 +86,7 @@ class LlmClientTest {
         val ex = assertThrows(LlmClient.LlmException::class.java) {
             LlmClient.parseAssistantText("<html>502 Bad Gateway</html>")
         }
-        assertEquals(true, ex.message!!.startsWith("回應不是有效 JSON"))
+        assertEquals(true, ex.message!!.startsWith("Response is not valid JSON"))
     }
 
     // ===== parseSseChunk（串流） =====
@@ -149,7 +149,7 @@ class LlmClientTest {
         val ex = assertThrows(LlmClient.LlmException::class.java) {
             LlmClient.chatWithHistory(config(), emptyList())
         }
-        assertEquals("對話歷史不可為空", ex.message)
+        assertEquals("Conversation history cannot be empty", ex.message)
     }
 
     @Test
@@ -157,7 +157,7 @@ class LlmClientTest {
         val ex = assertThrows(LlmClient.LlmException::class.java) {
             LlmClient.chatWithHistory(config(apiKey = ""), emptyList())
         }
-        assertEquals("API 金鑰不可為空", ex.message)
+        assertEquals("API key cannot be empty", ex.message)
     }
 
     // ===== buildDiagnosisPrompt =====
@@ -170,9 +170,9 @@ class LlmClientTest {
             liveDataSummary = "RPM=800 車速=0 水溫=90 電壓=14.1",
         )
         assertEquals(
-            "故障碼：P0300、P0171\n" +
-                "症狀：引擎抖動、怠速不穩\n" +
-                "即時數據：RPM=800 車速=0 水溫=90 電壓=14.1",
+            "DTCs: P0300、P0171\n" +
+                "Symptoms: 引擎抖動、怠速不穩\n" +
+                "Live data: RPM=800 車速=0 水溫=90 電壓=14.1",
             prompt,
         )
     }
@@ -180,7 +180,7 @@ class LlmClientTest {
     @Test
     fun `buildDiagnosisPrompt 僅故障碼`() {
         assertEquals(
-            "故障碼：P0300",
+            "DTCs: P0300",
             LlmClient.buildDiagnosisPrompt(listOf("P0300"), emptyList(), null),
         )
     }
@@ -188,7 +188,7 @@ class LlmClientTest {
     @Test
     fun `buildDiagnosisPrompt 僅症狀`() {
         assertEquals(
-            "症狀：引擎抖動",
+            "Symptoms: 引擎抖動",
             LlmClient.buildDiagnosisPrompt(emptyList(), listOf("引擎抖動"), null),
         )
     }

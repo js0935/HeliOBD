@@ -1,0 +1,48 @@
+# detekt 設定（精簡規則集：保留會抓到真 bug 的規則，關掉風格雜訊）
+# 用法：./gradlew detekt（基線：config/detekt/baseline.xml，只擋新違規）
+
+build:
+  maxIssues: 0
+
+complexity:
+  active: true
+  LongMethod:
+    threshold: 200
+  LongParameterList:
+    functionThreshold: 12
+    constructorThreshold: 12
+  CyclomaticComplexMethod:
+    threshold: 40
+  NestedBlockDepth:
+    threshold: 8
+  LargeClass:
+    threshold: 1200
+  TooManyFunctions:
+    thresholdInFiles: 60
+    thresholdInClasses: 60
+    thresholdInObjects: 60
+    thresholdInInterfaces: 30
+
+coroutines:
+  active: true
+
+empty-blocks:
+  active: true
+
+exceptions:
+  active: true
+
+performance:
+  active: true
+
+potential-bugs:
+  active: true
+
+style:
+  active: false
+
+naming:
+  active: false
+
+comments:
+  active: false

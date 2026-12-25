@@ -5,6 +5,9 @@
  */
 package com.heli.obd.llm
 
+import com.heli.obd.R
+import com.heli.obd.core.Res
+
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -89,7 +92,7 @@ object LlmClient {
         } catch (e: LlmException) {
             throw e
         } catch (e: Exception) {
-            throw LlmException(e.message ?: "網路連線失敗")
+            throw LlmException(e.message ?: Res.str(R.string.llm_err_network))
         } finally {
             conn.disconnect()
         }
@@ -144,12 +147,12 @@ object LlmClient {
                     onDelta(delta)
                 }
             }
-            if (sb.isEmpty()) throw LlmException("模型回傳空回應")
+            if (sb.isEmpty()) throw LlmException(Res.str(R.string.llm_err_empty_response))
             return sb.toString()
         } catch (e: LlmException) {
             throw e
         } catch (e: Exception) {
-            throw LlmException(e.message ?: "網路連線失敗")
+            throw LlmException(e.message ?: Res.str(R.string.llm_err_network))
         } finally {
             conn.disconnect()
         }
@@ -164,7 +167,7 @@ object LlmClient {
         timeoutMs: Int = 120_000,
     ): String {
         validateConfig(config)?.let { throw LlmException(it) }
-        if (history.isEmpty()) throw LlmException("對話歷史不可為空")
+        if (history.isEmpty()) throw LlmException(Res.str(R.string.llm_err_empty_history))
         val url = URL(config.baseUrl.trimEnd('/') + "/chat/completions")
         val conn = url.openConnection() as HttpURLConnection
         try {
@@ -190,7 +193,7 @@ object LlmClient {
         } catch (e: LlmException) {
             throw e
         } catch (e: Exception) {
-            throw LlmException(e.message ?: "網路連線失敗")
+            throw LlmException(e.message ?: Res.str(R.string.llm_err_network))
         } finally {
             conn.disconnect()
         }
@@ -221,12 +224,12 @@ object LlmClient {
     /** 驗證 API 設定；回傳錯誤訊息，設定有效時回傳 null（純函數，便於測試）。 */
     fun validateConfig(config: Config): String? {
         val base = config.baseUrl.trim()
-        if (base.isEmpty()) return "API 端點不可為空"
+        if (base.isEmpty()) return Res.str(R.string.llm_err_base_empty)
         if (!base.startsWith("http://") && !base.startsWith("https://")) {
-            return "API 端點需以 http:// 或 https:// 開頭"
+            return Res.str(R.string.llm_err_base_scheme)
         }
-        if (config.apiKey.isBlank()) return "API 金鑰不可為空"
-        if (config.model.isBlank()) return "模型名稱不可為空"
+        if (config.apiKey.isBlank()) return Res.str(R.string.llm_err_key_empty)
+        if (config.model.isBlank()) return Res.str(R.string.llm_err_model_empty)
         return null
     }
 
@@ -239,20 +242,20 @@ object LlmClient {
         val json = try {
             JSONObject(raw)
         } catch (_: Exception) {
-            throw LlmException("回應不是有效 JSON: ${raw.take(200)}")
+            throw LlmException(Res.str(R.string.llm_err_bad_json, raw.take(200)))
         }
         val choices = json.optJSONArray("choices")
-            ?: throw LlmException("回應缺少 choices 欄位")
-        if (choices.length() == 0) throw LlmException("回應 choices 為空")
+            ?: throw LlmException(Res.str(R.string.llm_err_no_choices))
+        if (choices.length() == 0) throw LlmException(Res.str(R.string.llm_err_empty_choices))
         val message = choices.optJSONObject(0)?.optJSONObject("message")
-            ?: throw LlmException("回應缺少 message 欄位")
+            ?: throw LlmException(Res.str(R.string.llm_err_no_message))
         // content 為空時嘗試 reasoning_content（NVIDIA NIM 推理模型）
         val content = message.optString("content", "").trim()
         if (content.isNotBlank()) return content
         val reasoning = message.optString("reasoning_content", "").trim()
             .ifBlank { message.optString("reasoning", "").trim() }
         if (reasoning.isNotBlank()) return reasoning
-        throw LlmException("模型回傳空回應")
+        throw LlmException(Res.str(R.string.llm_err_empty_response))
     }
 
     /**
@@ -266,12 +269,12 @@ object LlmClient {
     ): String {
         val sb = StringBuilder()
         if (dtcCodes.isNotEmpty()) {
-            sb.append("故障碼：").append(dtcCodes.joinToString("、")).append('\n')
+            sb.append(Res.str(R.string.llm_prompt_dtc)).append(dtcCodes.joinToString("、")).append('\n')
         }
         if (symptomNames.isNotEmpty()) {
-            sb.append("症狀：").append(symptomNames.joinToString("、")).append('\n')
+            sb.append(Res.str(R.string.llm_prompt_symptoms)).append(symptomNames.joinToString("、")).append('\n')
         }
-        liveDataSummary?.let { sb.append("即時數據：").append(it).append('\n') }
+        liveDataSummary?.let { sb.append(Res.str(R.string.llm_prompt_live)).append(it).append('\n') }
         return sb.toString().trim()
     }
 }

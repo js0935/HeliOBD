@@ -42,6 +42,6 @@ class WebDavClientTest {
     @Test
     fun `upload 未設定時回傳錯誤訊息`() {
         val err = WebDavClient.upload(WebDavClient.Config("", "", "", false), "{}")
-        assertEquals("WebDAV 尚未設定", err)
+        assertEquals("WebDAV is not configured", err)
     }
 }

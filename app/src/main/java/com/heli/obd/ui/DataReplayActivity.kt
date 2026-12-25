@@ -119,7 +119,7 @@ class DataReplayActivity : BaseActivity() {
             ParamDef(getString(R.string.obd_temp), " ℃", 130f, getColor(R.color.danger)) {
                 it.coolant?.toFloat()
             },
-            ParamDef(getString(R.string.obd_voltage), " V", 16f, getColor(R.color.success)) {
+            ParamDef(getString(R.string.obd_voltage), " V", 30f, getColor(R.color.success)) {
                 it.voltage
             },
             ParamDef(getString(R.string.obd_load), " %", 100f, getColor(R.color.amber)) {

@@ -3,8 +3,12 @@ package com.heli.obd
 import android.view.View
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.heli.obd.ui.AiDiagnoseActivity
+import com.heli.obd.ui.ChartActivity
+import com.heli.obd.ui.DtcActivity
 import com.heli.obd.ui.FuelLogActivity
 import com.heli.obd.ui.ObdMonitorActivity
+import com.heli.obd.ui.RealtimeChartActivity
 import com.heli.obd.ui.SettingsActivity
 import com.heli.obd.ui.UdsActivity
 import org.junit.Assert.assertEquals
@@ -56,6 +60,49 @@ class UiSmokeTest {
             scenario.onActivity { activity ->
                 assertNotNull(activity.findViewById<View>(R.id.extended_container))
                 assertNotNull(activity.findViewById<View>(R.id.btn_toggle_mode))
+            }
+        }
+    }
+
+    @Test
+    fun chartActivityShowsSelectButtonAndChart() {
+        ActivityScenario.launch(ChartActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.btn_chart_select).visibility)
+                assertNotNull(activity.findViewById<View>(R.id.chart_view))
+            }
+        }
+    }
+
+    @Test
+    fun realtimeChartActivityShowsControls() {
+        ActivityScenario.launch(RealtimeChartActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.btn_chart_pause).visibility)
+                assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.btn_chart_record).visibility)
+                assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.btn_chart_share).visibility)
+            }
+        }
+    }
+
+    @Test
+    fun aiDiagnoseActivityShowsInputsAndActions() {
+        ActivityScenario.launch(AiDiagnoseActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                assertNotNull(activity.findViewById<View>(R.id.symptom_grid))
+                assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.btn_diagnose).visibility)
+                assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.btn_llm_diagnose).visibility)
+            }
+        }
+    }
+
+    @Test
+    fun dtcActivityShowsTabsAndButtons() {
+        ActivityScenario.launch(DtcActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.btn_read_dtc).visibility)
+                assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.btn_clear_dtc).visibility)
+                assertNotNull(activity.findViewById<View>(R.id.tab_stored))
             }
         }
     }

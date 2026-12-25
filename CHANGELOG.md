@@ -3,6 +3,20 @@
 本專案所有重要變更記錄於此。版本號對應 `app/build.gradle.kts` 的 `versionName`，GitHub Release 的 tag 為 `vX.Y.Z`、資產固定命名 `HeliOBD.apk`（App 內「檢查更新」依此比對）。
 完整歷史（v0.3.4 以前）見 [README.md](README.md#版本歷史)。
 
+## [0.6.1] - 2026-12-25
+
+### Added
+- 日文（`values-ja`）與簡體中文（`values-zh-rCN`）翻譯
+- detekt 靜態分析（`config/detekt/detekt.yml`、基線 `config/detekt/baseline.xml`、CI `Detekt` step）
+- CI `instrumented` job（android-emulator-runner API 30）＋ UiSmokeTest 4→8 個（Chart／RealtimeChart／AiDiagnose／Dtc）
+- `core/Res.kt`：純 JVM 層字串解析器（有 Context 用字串資源，單元測試退回英文）
+- `docs/privacy-policy.md`、`docs/store/listing-zh-TW.md`
+
+### Changed
+- **電瓶電壓錶上限 16V → 30V**（`ObdMonitorActivity`、精簡模式、`DataReplayActivity`、`TripActivity` 行程曲線）
+- 電壓紅線與健康檢查／警示門檻依量測值自動判斷 12V 或 24V 系統（>18V 視為 24V）
+- `PidEvaluator`、`LlmClient`、`ReportEngine`、`WebDavClient` 的 45 則訊息改由字串資源提供（zh/en 皆補）
+
 ## [0.6.0] - 2026-12-25
 
 ### Added
