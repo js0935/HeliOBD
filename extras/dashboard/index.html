@@ -1050,7 +1050,7 @@
       'h1{font-size:20px}h2{font-size:15px;margin-top:24px}table{border-collapse:collapse;width:100%;max-width:900px;background:#fff}' +
       'th,td{border:1px solid #d5dde5;padding:6px 10px;text-align:right;font-size:13px}th{background:#e9eef3}' +
       'td:first-child,th:first-child{text-align:left}.muted{color:#5a6b7b;font-size:12px}</style></head><body>' +
-      '<h1>HeliOBD — ' + t('title') + '</h1><p class="muted">' + new Date().toLocaleString() + '</p>' +
+      '<h1>HeliOBD — ' + t('title') + '</h1><p class="muted">' + new Date().toLocaleString(state.lang === 'en' ? 'en-US' : 'zh-TW') + '</p>' +
       '<h2>' + t('thMetric') + '</h2><table><tbody>' + kpiRows + '</tbody></table>' +
       '<h2>' + t('fTrip') + '</h2><table><thead><tr><th>#</th><th>' + t('thTime') + '</th><th>' + t('thMetric') + '</th><th>km</th><th>' +
       t('kpiDuration') + '</th><th>km/h</th><th>km/h</th><th>L/100km</th></tr></thead><tbody>' + tripRows + '</tbody></table>' +
