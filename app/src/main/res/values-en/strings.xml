@@ -1287,4 +1287,10 @@
     <string name="pro_diag_permanent">Permanent</string>
     <string name="pro_diag_empty">No DTCs</string>
     <string name="pro_diag_refresh">Refresh</string>
+    <string name="chart_select_signals_hint">Pick signals to plot (selected %1$d / max %2$d)</string>
+    <string name="chart_select_clear">Clear all</string>
+    <string name="chart_select_done">Done</string>
+    <string name="chart_select_limit">You can select up to %1$d signals</string>
+    <string name="chart_signal_current">Now %1$s %2$s</string>
+    <string name="chart_signal_no_value">No data yet</string>
 </resources>

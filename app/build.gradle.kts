@@ -1,4 +1,4 @@
-plugins {
+﻿plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
 }
@@ -10,8 +10,8 @@ val keystoreProperties = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
-// 憑證不硬編碼於原始碼：由 gradle 屬性（-P）、local.properties（gitignored）或環境變數注入。
-// 例：-Pheliobd.githubToken=ghp_xxx -Pheliobd.llmApiKey=nvapi-xxx
+// ??銝′蝺函Ⅳ?澆?憪Ⅳ嚗 gradle 撅祆改?-P嚗ocal.properties嚗itignored嚗??啣?霈瘜典??
+// 靘?-Pheliobd.githubToken=ghp_xxx -Pheliobd.llmApiKey=nvapi-xxx
 val localSecretProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
@@ -39,8 +39,8 @@ android {
         applicationId = "com.heli.obd"
         minSdk = 26
         targetSdk = 36
-        versionCode = 34
-        versionName = "0.5.8"
+        versionCode = 35
+        versionName = "0.5.9"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GITHUB_TOKEN", kotlinStringLiteral(embeddedGithubToken))
         buildConfigField("String", "LLM_API_KEY", kotlinStringLiteral(embeddedLlmApiKey))
@@ -63,7 +63,7 @@ android {
 
     buildTypes {
         release {
-            // 啟用 R8 壓縮/混淆 + 資源瘦身（APK 縮小約 40-60%）
+            // ? R8 憯葬/瘛瑟? + 鞈??西澈嚗PK 蝮桀?蝝?40-60%嚗?
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
