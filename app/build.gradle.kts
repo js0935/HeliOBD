@@ -40,8 +40,8 @@ android {
         applicationId = "com.heli.obd"
         minSdk = 26
         targetSdk = 36
-        versionCode = 38
-        versionName = "0.6.2"
+        versionCode = 39
+        versionName = "0.6.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GITHUB_TOKEN", kotlinStringLiteral(embeddedGithubToken))
         buildConfigField("String", "LLM_API_KEY", kotlinStringLiteral(embeddedLlmApiKey))
@@ -94,6 +94,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.material)
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
 
     testImplementation(libs.junit)
     testImplementation(libs.org.json)

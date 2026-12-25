@@ -1,0 +1,28 @@
+# HeliOBD 手寫 Baseline Profile（啟動與主畫面熱路徑）
+# 由 AGP 在 release 建置時編譯成 assets/dexopt/baseline.prof，安裝時由系統（API 31+）或
+# androidx.profileinstaller（API 28–30）套用，讓 App 啟動與主畫面渲染預先 AOT 編譯。
+# 註：這是人工整理的重點類別清單（wildcard 規則），非 macrobenchmark 產生；
+#     之後若 Gradle/Kotlin 版本支援 androidx.baselineprofile 產生器，可改用產出的 profile 取代。
+
+Lcom/heli/obd/App;
+Lcom/heli/obd/BaseActivity;
+Lcom/heli/obd/MainActivity;
+Lcom/heli/obd/MainActivity$*;
+Lcom/heli/obd/core/Res;
+Lcom/heli/obd/elm/DemoConfig;
+Lcom/heli/obd/elm/ObdConstants;
+Lcom/heli/obd/elm/ObdDecoder;
+Lcom/heli/obd/elm/ObdLog;
+Lcom/heli/obd/elm/ObdManager;
+Lcom/heli/obd/elm/ObdManager$*;
+Lcom/heli/obd/license/LicenseManager;
+Lcom/heli/obd/license/LicenseStore;
+Lcom/heli/obd/license/LicenseValidator;
+Lcom/heli/obd/pid/PidStore;
+Lcom/heli/obd/ui/MonitorTiles;
+Lcom/heli/obd/ui/SplashActivity;
+Lcom/heli/obd/ui/UnitSystem;
+Lcom/heli/obd/update/UpdateChecker;
+Lcom/heli/obd/update/UpdateCheckWorker;
+Lcom/heli/obd/ui/HelioWidgetProvider;
+Lcom/heli/obd/ui/HelioTileService;

@@ -3,6 +3,17 @@
 本專案所有重要變更記錄於此。版本號對應 `app/build.gradle.kts` 的 `versionName`，GitHub Release 的 tag 為 `vX.Y.Z`、資產固定命名 `HeliOBD.apk`（App 內「檢查更新」依此比對）。
 完整歷史（v0.3.4 以前）見 [README.md](README.md#版本歷史)。
 
+## [0.6.3] - 2026-12-25
+
+### Added
+- Baseline Profile：`app/src/main/baseline-prof.txt`（啟動／主畫面熱路徑類別）
+- `androidx.profileinstaller:profileinstaller:1.4.1`（API 28–30 套用 profile）
+- Release APK 產出 `assets/dexopt/baseline.prof` / `.profm`
+
+### Notes
+- `androidx.baselineprofile` 1.5.0 產生器在 Kotlin 2.0.21 + Gradle 8.11 下會使
+  `compileNonMinifiedReleaseKotlin` 失敗（`scriptSources$kotlin_gradle_plugin_common`），故先以人工 profile 上線
+
 ## [0.6.2] - 2026-12-25
 
 ### Added
