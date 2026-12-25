@@ -196,3 +196,125 @@ test('exportCsvText combines summary and buckets', () => {
   assert.ok(text.includes('# buckets'));
   assert.ok(text.includes('sampleCount,2'));
 });
+
+// ---------------- v2 additions ----------------
+
+test('parseCsv keeps vehicle text column', () => {
+  const csv = [HEADER + ',vehicle', row(1000, 2000, 60) + ',Civic'].join('\n');
+  const s = A.parseCsv(csv);
+  assert.equal(s.length, 1);
+  assert.equal(s[0].vehicle, 'Civic');
+  assert.equal(A.parseCsv([HEADER, row(1000, 2000, 60)].join('\n'))[0].vehicle, null);
+});
+
+test('detectTrips splits on gaps over threshold', () => {
+  const t0 = 1000000;
+  const samples = [
+    { time: t0, speed: 10 },
+    { time: t0 + 1000, speed: 20 },
+    { time: t0 + 2000, speed: 30 },
+    { time: t0 + 2000 + 6 * 60 * 1000, speed: 40 },
+    { time: t0 + 2000 + 6 * 60 * 1000 + 1000, speed: 50 },
+  ];
+  const trips = A.detectTrips(samples);
+  assert.equal(trips.length, 2);
+  assert.equal(trips[0].from, 0);
+  assert.equal(trips[0].to, 2);
+  assert.equal(trips[0].sampleCount, 3);
+  assert.equal(trips[1].from, 3);
+  assert.equal(trips[1].to, 4);
+  assert.equal(trips[1].index, 2);
+  assert.equal(A.tripSlice(samples, trips[1]).length, 2);
+  assert.equal(A.detectTrips([]).length, 0);
+});
+
+test('detectTrips respects custom gap', () => {
+  const samples = [{ time: 0 }, { time: 61000 }, { time: 122000 }];
+  assert.equal(A.detectTrips(samples).length, 1);
+  assert.equal(A.detectTrips(samples, 30000).length, 3);
+});
+
+test('fuelEconomy integrates fuelRate and distance', () => {
+  const samples = [
+    { time: 0, speed: 36, fuelRate: 4 },
+    { time: 1000, speed: 36, fuelRate: 4 },
+    { time: 2000, speed: 36, fuelRate: 4 },
+  ];
+  const f = A.fuelEconomy(samples);
+  // 36 km/h = 10 m/s -> 2s = 20m = 0.02km; 4 L/h * 2s = 4/1800 L
+  assert.ok(Math.abs(f.distanceKm - 0.02) < 1e-9);
+  assert.ok(Math.abs(f.liters - (4 * 2 / 3600)) < 1e-9);
+  assert.ok(Math.abs(f.lPer100km - ((4 * 2 / 3600) / 0.02 * 100)) < 1e-6);
+  assert.equal(A.fuelEconomy([]).lPer100km, 0);
+});
+
+test('summarize exposes liters and lPer100km', () => {
+  const samples = [
+    { time: 0, speed: 36, fuelRate: 4 },
+    { time: 1000, speed: 36, fuelRate: 4 },
+  ];
+  const k = A.summarize(samples);
+  assert.ok(k.liters > 0);
+  assert.ok(k.lPer100km > 0);
+});
+
+test('filterSamples supports absolute date range and vehicle', () => {
+  const samples = [
+    { time: 1000, speed: 10, vehicle: 'A' },
+    { time: 2000, speed: 20, vehicle: 'B' },
+    { time: 3000, speed: 30, vehicle: 'A' },
+  ];
+  assert.equal(A.filterSamples(samples, { fromMs: 2000 }).length, 2);
+  assert.equal(A.filterSamples(samples, { toMs: 2000 }).length, 2);
+  assert.equal(A.filterSamples(samples, { fromMs: 1500, toMs: 2500 }).length, 1);
+  assert.equal(A.filterSamples(samples, { vehicle: 'A' }).length, 2);
+  assert.deepEqual(A.vehiclesOf(samples), ['A', 'B']);
+});
+
+test('buckets include fuel figures', () => {
+  const samples = [
+    { time: 0, speed: 36, fuelRate: 4 },
+    { time: 1000, speed: 36, fuelRate: 4 },
+  ];
+  const b = A.buckets(samples, 2);
+  assert.ok(b[0].liters >= 0);
+  assert.ok('lPer100km' in b[0]);
+});
+
+test('downsample keeps bounds and reduces count', () => {
+  const samples = [];
+  for (let i = 0; i < 1000; i++) samples.push({ time: i * 1000, speed: i });
+  const d = A.downsample(samples, 100);
+  assert.ok(d.length <= 101);
+  assert.equal(d[0].time, 0);
+  assert.equal(d[d.length - 1].time, 999000);
+  assert.equal(A.downsample(samples, 5000).length, 1000);
+});
+
+test('exportFullCsv and exportJsonText round-trip', () => {
+  const samples = [{ time: 1000, speed: 60, rpm: 2000, vehicle: 'Civic' }];
+  const csv = A.exportFullCsv(samples);
+  const lines = csv.trim().split('\n');
+  assert.ok(lines[0].startsWith('time,rpm,speed,'));
+  assert.ok(lines[0].endsWith(',vehicle'));
+  assert.ok(lines[1].includes('Civic'));
+  const json = JSON.parse(A.exportJsonText(samples));
+  assert.equal(json[0].speed, 60);
+});
+
+test('detectTrips splits after long idle then moving again', () => {
+  const mk = (i, speed) => ({ time: i * 60000, speed });
+  const samples = [
+    mk(0, 30), mk(1, 30), mk(2, 30),
+    mk(3, 0), mk(4, 0), mk(5, 0), mk(6, 0), mk(7, 0), mk(8, 0),
+    mk(9, 30), mk(10, 30),
+  ];
+  const trips = A.detectTrips(samples);
+  assert.equal(trips.length, 2);
+  assert.equal(trips[0].from, 0);
+  assert.equal(trips[0].to, 8);
+  assert.equal(trips[1].from, 9);
+  assert.equal(trips[1].to, 10);
+  // idle threshold disabled -> single trip (gaps are 60s < 5 min)
+  assert.equal(A.detectTrips(samples, A.DEFAULT_TRIP_GAP_MS, 0).length, 1);
+});

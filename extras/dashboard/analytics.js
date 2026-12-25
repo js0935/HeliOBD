@@ -1,6 +1,6 @@
 /*
  * HeliOBD 數據分析核心（純 JS，瀏覽器與 Node 皆可用）。
- * 提供：CSV 解析、KPI 彙總、互動篩選、時間分桶、格式化。
+ * 提供：CSV 解析、KPI 彙總、行程切分、油耗、互動篩選、時間分桶、降採樣、格式化。
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
@@ -12,12 +12,14 @@
   'use strict';
 
   const DAY_MS = 86400000;
+  const DEFAULT_TRIP_GAP_MS = 5 * 60 * 1000;
 
   const COLUMNS = [
     'time', 'rpm', 'speed', 'coolant', 'voltage', 'maf', 'fuelRate', 'torqueNm',
     'fuelTrim', 'afr', 'map', 'timingAdvance', 'throttle', 'fuelLevel',
     'moduleVoltage', 'lat', 'lng',
   ];
+  const TEXT_COLUMNS = ['vehicle'];
 
   function toNumber(raw) {
     if (raw === undefined || raw === null) return null;
@@ -25,6 +27,12 @@
     if (s === '') return null;
     const n = Number(s);
     return Number.isFinite(n) ? n : null;
+  }
+
+  function toText(raw) {
+    if (raw === undefined || raw === null) return null;
+    const s = String(raw).trim();
+    return s === '' ? null : s;
   }
 
   /** 解析 HeliOBD 行程 CSV（TripRecorder.toCsv 格式） */
@@ -43,6 +51,10 @@
       for (const col of COLUMNS) {
         const idx = index[col];
         row[col] = idx === undefined ? null : toNumber(cells[idx]);
+      }
+      for (const col of TEXT_COLUMNS) {
+        const idx = index[col];
+        row[col] = idx === undefined ? null : toText(cells[idx]);
       }
       if (row.time === null) continue;
       out.push(row);
@@ -66,6 +78,7 @@
       if (!item || typeof item !== 'object') continue;
       const row = {};
       for (const col of COLUMNS) row[col] = toNumber(item[col]);
+      for (const col of TEXT_COLUMNS) row[col] = toText(item[col]);
       if (row.time === null) continue;
       out.push(row);
     }
@@ -89,13 +102,102 @@
     return list.reduce((a, b) => a + b, 0) / list.length;
   }
 
+  function distanceOf(list) {
+    let km = 0;
+    for (let i = 1; i < list.length; i++) {
+      const dt = (list[i].time - list[i - 1].time) / 1000;
+      const speed = list[i].speed;
+      if (speed !== null && typeof speed === 'number' && dt > 0 && dt < 5) km += (speed / 3.6) * dt / 1000;
+    }
+    return km;
+  }
+
+  function fuelOf(list) {
+    let liters = 0;
+    for (let i = 1; i < list.length; i++) {
+      const dt = (list[i].time - list[i - 1].time) / 1000;
+      const rate = list[i].fuelRate;
+      if (rate !== null && typeof rate === 'number' && dt > 0 && dt < 5) liters += rate * dt / 3600;
+    }
+    return liters;
+  }
+
+  /** 油耗：總油量（L）、里程（km）、L/100km（里程過小時回 0） */
+  function fuelEconomy(samples) {
+    const list = samples || [];
+    const liters = fuelOf(list);
+    const distanceKm = distanceOf(list);
+    return {
+      liters,
+      distanceKm,
+      lPer100km: distanceKm > 0.001 ? (liters / distanceKm) * 100 : 0,
+    };
+  }
+
+  /**
+   * 行程切分：
+   *  - 與前一筆時間差 > gapMs（預設 5 分鐘）→ 新行程
+   *  - 連續靜止（speed === 0）達 idleMs（預設 5 分鐘）後又開始移動 → 新行程
+   */
+  function detectTrips(samples, gapMs = DEFAULT_TRIP_GAP_MS, idleMs = DEFAULT_TRIP_GAP_MS) {
+    if (!samples || samples.length === 0) return [];
+    const out = [];
+    let start = 0;
+    let idleStart = null;
+    for (let i = 1; i <= samples.length; i++) {
+      if (i === samples.length) {
+        out.push({
+          index: out.length + 1, from: start, to: i - 1,
+          startMs: samples[start].time, endMs: samples[i - 1].time, sampleCount: i - start,
+        });
+        break;
+      }
+      const s = samples[i];
+      const prev = samples[i - 1];
+      const gap = s.time - prev.time;
+      let split = gap > gapMs;
+      if (!split && idleMs > 0) {
+        if (s.speed === 0) {
+          if (idleStart === null) idleStart = s.time;
+        } else {
+          if (idleStart !== null && s.time - idleStart >= idleMs) split = true;
+          idleStart = null;
+        }
+      }
+      if (split) {
+        out.push({
+          index: out.length + 1, from: start, to: i - 1,
+          startMs: samples[start].time, endMs: samples[i - 1].time, sampleCount: i - start,
+        });
+        start = i;
+        idleStart = null;
+      }
+    }
+    return out;
+  }
+
+  function tripSlice(samples, trip) {
+    if (!samples || !trip) return [];
+    return samples.slice(trip.from, trip.to + 1);
+  }
+
+  /** 降採樣：等距抽樣，保留首尾點（用於大檔繪圖） */
+  function downsample(samples, maxPoints = 2000) {
+    if (!samples || samples.length <= maxPoints) return samples || [];
+    const step = samples.length / maxPoints;
+    const out = [];
+    for (let i = 0; i < maxPoints; i++) out.push(samples[Math.min(samples.length - 1, Math.floor(i * step))]);
+    out.push(samples[samples.length - 1]);
+    return out;
+  }
+
   /** 彙總關鍵指標 */
   function summarize(samples) {
     if (!samples || samples.length === 0) {
       return {
         sampleCount: 0, durationSec: 0, distanceKm: 0, maxSpeed: 0, avgSpeed: 0,
         maxRpm: 0, avgRpm: 0, avgCoolant: 0, avgVoltage: 0, avgFuelRate: 0,
-        idleRatio: 0, maxTorque: 0, avgAfr: 0,
+        idleRatio: 0, maxTorque: 0, avgAfr: 0, liters: 0, lPer100km: 0,
       };
     }
     const speeds = values(samples, 'speed');
@@ -106,14 +208,8 @@
     const torques = values(samples, 'torqueNm');
     const afrs = values(samples, 'afr');
 
-    let distanceKm = 0;
-    for (let i = 1; i < samples.length; i++) {
-      const dt = (samples[i].time - samples[i - 1].time) / 1000;
-      const speed = samples[i].speed;
-      if (speed !== null && dt > 0 && dt < 5) {
-        distanceKm += (speed / 3.6) * dt / 1000;
-      }
-    }
+    const distanceKm = distanceOf(samples);
+    const liters = fuelOf(samples);
     const durationSec = samples.length > 1
       ? Math.max(0, (samples[samples.length - 1].time - samples[0].time) / 1000)
       : 0;
@@ -133,6 +229,8 @@
       idleRatio: speeds.length ? idleCount / speeds.length : 0,
       maxTorque: torques.length ? Math.max(...torques) : 0,
       avgAfr: mean(afrs),
+      liters,
+      lPer100km: distanceKm > 0.001 ? (liters / distanceKm) * 100 : 0,
     };
   }
 
@@ -140,16 +238,21 @@
    * 互動篩選：
    *  - minSpeed / maxSpeed / minRpm / maxRpm：null 或 undefined 表示不限制
    *  - rangeSec：只保留最後 N 秒（相對最後一筆樣本時間）；<=0 表示全部
+   *  - fromMs / toMs：絕對時間範圍（含端點）
+   *  - vehicle：只保留指定車輛
    */
   function filterSamples(samples, opts = {}) {
     if (!samples || samples.length === 0) return [];
-    const { minSpeed, maxSpeed, minRpm, maxRpm, rangeSec } = opts;
+    const { minSpeed, maxSpeed, minRpm, maxRpm, rangeSec, fromMs, toMs, vehicle } = opts;
     let cutoff = -Infinity;
     if (typeof rangeSec === 'number' && rangeSec > 0) {
       cutoff = samples[samples.length - 1].time - rangeSec * 1000;
     }
     return samples.filter((s) => {
       if (s.time < cutoff) return false;
+      if (typeof fromMs === 'number' && s.time < fromMs) return false;
+      if (typeof toMs === 'number' && s.time > toMs) return false;
+      if (vehicle && s.vehicle !== vehicle) return false;
       if (typeof minSpeed === 'number' && (s.speed === null || s.speed < minSpeed)) return false;
       if (typeof maxSpeed === 'number' && (s.speed === null || s.speed > maxSpeed)) return false;
       if (typeof minRpm === 'number' && (s.rpm === null || s.rpm < minRpm)) return false;
@@ -158,11 +261,18 @@
     });
   }
 
+  /** 所有車輛名稱（去重、排序） */
+  function vehiclesOf(samples) {
+    const set = new Set();
+    for (const s of samples || []) if (s.vehicle) set.add(s.vehicle);
+    return [...set].sort();
+  }
+
   /**
    * 時間分桶：
    *  - 時間跨度 >= 1 天 → 依 UTC 日分組
    *  - 否則平均切成最多 bucketCount 桶
-   * 每桶：{ startMs, label, sampleCount, distanceKm, avgSpeed, maxSpeed }
+   * 每桶：{ startMs, label, sampleCount, distanceKm, avgSpeed, maxSpeed, liters, lPer100km }
    */
   function buckets(samples, bucketCount = 8) {
     if (!samples || samples.length === 0) return [];
@@ -170,6 +280,22 @@
     const last = samples[samples.length - 1].time;
     const span = last - first;
     const out = [];
+
+    const pushBucket = (startMs, label, list) => {
+      const speeds = values(list, 'speed');
+      const km = distanceOf(list);
+      const liters = fuelOf(list);
+      out.push({
+        startMs,
+        label,
+        sampleCount: list.length,
+        distanceKm: km,
+        avgSpeed: mean(speeds),
+        maxSpeed: speeds.length ? Math.max(...speeds) : 0,
+        liters,
+        lPer100km: km > 0.001 ? (liters / km) * 100 : 0,
+      });
+    };
 
     if (span >= DAY_MS) {
       const map = new Map();
@@ -180,17 +306,8 @@
       }
       const days = [...map.keys()].sort((a, b) => a - b);
       for (const day of days) {
-        const list = map.get(day);
-        const speeds = values(list, 'speed');
         const d = new Date(day);
-        out.push({
-          startMs: day,
-          label: `${d.getUTCMonth() + 1}/${d.getUTCDate()}`,
-          sampleCount: list.length,
-          distanceKm: distanceOf(list),
-          avgSpeed: mean(speeds),
-          maxSpeed: speeds.length ? Math.max(...speeds) : 0,
-        });
+        pushBucket(day, `${d.getUTCMonth() + 1}/${d.getUTCDate()}`, map.get(day));
       }
       return out;
     }
@@ -202,27 +319,9 @@
       const end = b === n - 1 ? last + 1 : start + bucketMs;
       const list = samples.filter((s) => s.time >= start && s.time < end);
       if (list.length === 0) continue;
-      const speeds = values(list, 'speed');
-      out.push({
-        startMs: start,
-        label: `${Math.floor((start - first) / 1000)}s`,
-        sampleCount: list.length,
-        distanceKm: distanceOf(list),
-        avgSpeed: mean(speeds),
-        maxSpeed: speeds.length ? Math.max(...speeds) : 0,
-      });
+      pushBucket(start, `${Math.floor((start - first) / 1000)}s`, list);
     }
     return out;
-  }
-
-  function distanceOf(list) {
-    let km = 0;
-    for (let i = 1; i < list.length; i++) {
-      const dt = (list[i].time - list[i - 1].time) / 1000;
-      const speed = list[i].speed;
-      if (speed !== null && dt > 0 && dt < 5) km += (speed / 3.6) * dt / 1000;
-    }
-    return km;
   }
 
   /** 匯出 KPI 摘要 CSV */
@@ -243,6 +342,8 @@
       ['idleRatio', Number(k.idleRatio.toFixed(3))],
       ['maxTorque', k.maxTorque],
       ['avgAfr', Number(k.avgAfr.toFixed(2))],
+      ['liters', Number(k.liters.toFixed(3))],
+      ['lPer100km', Number(k.lPer100km.toFixed(2))],
     ];
     return rows.map((r) => r.join(',')).join('\n');
   }
@@ -276,6 +377,24 @@
     ].join('\n');
   }
 
+  /** 完整樣本 CSV（所有欄位） */
+  function exportFullCsv(samples) {
+    const cols = COLUMNS.concat(TEXT_COLUMNS);
+    const lines = [cols.join(',')];
+    for (const s of samples || []) {
+      lines.push(cols.map((c) => {
+        const v = s[c];
+        if (v === null || v === undefined) return '';
+        return String(v);
+      }).join(','));
+    }
+    return lines.join('\n') + '\n';
+  }
+
+  function exportJsonText(samples) {
+    return JSON.stringify(samples || [], null, 1);
+  }
+
   function formatDuration(totalSec) {
     const s = Math.max(0, Math.floor(totalSec || 0));
     const h = Math.floor(s / 3600);
@@ -292,17 +411,28 @@
 
   return {
     DAY_MS,
+    DEFAULT_TRIP_GAP_MS,
     COLUMNS,
+    TEXT_COLUMNS,
     parseCsv,
     parseJson,
     parseData,
     summarize,
+    fuelEconomy,
+    detectTrips,
+    tripSlice,
+    downsample,
     filterSamples,
+    vehiclesOf,
     buckets,
+    distanceOf,
+    fuelOf,
     formatDuration,
     formatNumber,
     summaryCsv,
     bucketsCsv,
     exportCsvText,
+    exportFullCsv,
+    exportJsonText,
   };
 });

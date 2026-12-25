@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'heliobd-dashboard-v4';
+const CACHE_NAME = 'heliobd-dashboard-v6';
 const ASSETS = [
   './index.html',
   './analytics.js',
