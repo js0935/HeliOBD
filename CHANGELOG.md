@@ -3,6 +3,17 @@
 本專案所有重要變更記錄於此。版本號對應 `app/build.gradle.kts` 的 `versionName`，GitHub Release 的 tag 為 `vX.Y.Z`、資產固定命名 `HeliOBD.apk`（App 內「檢查更新」依此比對）。
 完整歷史（v0.3.4 以前）見 [README.md](README.md#版本歷史)。
 
+## [0.6.2] - 2026-12-25
+
+### Added
+- 服務重置畫面（`ServiceResetActivity`）：UDS RoutineControl 0x31 Start/Stop/RequestResults，自訂常式 ID／選項記錄，二次確認
+- 致動器測試畫面（`ActuatorTestActivity`）：OBD Mode 08 雙向控制，內建 EVAP 洩漏測試（TID 01/02）＋自訂 TID／資料
+- `ServiceCommandBuilder`（純 JVM 指令組裝）＋ 11 個單元測試
+- 模擬模式支援 Mode 08 與 UDS 0x31 正向回應
+
+### Changed
+- 主畫面功能入口 38 → 40；四語系（zh／en／ja／zh-rCN）字串同步
+
 ## [0.6.1] - 2026-12-25
 
 ### Added

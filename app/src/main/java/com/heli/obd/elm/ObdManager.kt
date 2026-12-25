@@ -751,6 +751,8 @@ class ObdManager(
             c.startsWith("03") -> "43 01 03 00 00 00 00"
             c.startsWith("09") -> "49 02 4D 4F 54 4F 44 49 41 47 00"
             c.startsWith("02") -> "42 ${c.drop(2).padEnd(2, '0')} 00 00"
+            c.startsWith("08") -> "48 ${c.drop(2).padEnd(2, '0')} 00"
+            c.startsWith("31") -> "71 ${c.drop(2).padEnd(8, '0')}"
             else -> "7F 00 12"
         }
     }

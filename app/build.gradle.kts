@@ -40,8 +40,8 @@ android {
         applicationId = "com.heli.obd"
         minSdk = 26
         targetSdk = 36
-        versionCode = 37
-        versionName = "0.6.1"
+        versionCode = 38
+        versionName = "0.6.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GITHUB_TOKEN", kotlinStringLiteral(embeddedGithubToken))
         buildConfigField("String", "LLM_API_KEY", kotlinStringLiteral(embeddedLlmApiKey))

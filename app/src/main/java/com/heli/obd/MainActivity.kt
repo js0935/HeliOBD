@@ -57,6 +57,8 @@ import com.heli.obd.ui.O2EvapActivity
 import com.heli.obd.ui.ObdMonitorActivity
 import com.heli.obd.ui.RealtimeChartActivity
 import com.heli.obd.ui.SettingsActivity
+import com.heli.obd.ui.ActuatorTestActivity
+import com.heli.obd.ui.ServiceResetActivity
 import com.heli.obd.ui.SkidPadActivity
 import com.heli.obd.ui.SmogCheckActivity
 import com.heli.obd.ui.StageTestActivity
@@ -136,6 +138,8 @@ class MainActivity : BaseActivity() {
         Entry(R.drawable.ic_demo, R.string.feat_demo, R.string.feat_desc_demo),
         Entry(R.drawable.ic_obd, R.string.feat_connection, R.string.feat_desc_connection),
         Entry(R.drawable.ic_pid, R.string.feat_terminal, R.string.feat_desc_terminal),
+        Entry(R.drawable.ic_obd, R.string.feat_service_reset, R.string.feat_desc_service_reset),
+        Entry(R.drawable.ic_obd, R.string.feat_actuator, R.string.feat_desc_actuator),
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -563,6 +567,8 @@ class MainActivity : BaseActivity() {
             R.string.feat_diag_pro -> ProDiagActivity::class.java
             R.string.feat_connection -> SettingsActivity::class.java
             R.string.feat_terminal -> TerminalActivity::class.java
+            R.string.feat_service_reset -> ServiceResetActivity::class.java
+            R.string.feat_actuator -> ActuatorTestActivity::class.java
             else -> FeaturePlaceholderActivity::class.java
         }
         startActivity(

@@ -190,6 +190,14 @@
         <activity
             android:name=".ui.TerminalActivity"
             android:exported="false" />
+
+        <activity
+            android:name=".ui.ServiceResetActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.ActuatorTestActivity"
+            android:exported="false" />
         <activity
             android:name=".ui.EcuScanActivity"
             android:exported="false" />
