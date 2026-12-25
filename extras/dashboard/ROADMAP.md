@@ -30,13 +30,14 @@
 | A4-3 | 儀表板 README | `README.md` |
 | A4-4 | 英文語系時間戳 | 匯出 HTML 報告時間戳依所選語系（`en-US` / `zh-TW`） |
 | A4-5 | >10 萬點效能 | `analytics-worker.js` Web Worker（解析／KPI／行程切分移出主執行緒，>300 KB 文字啟用、Worker 不可用時自動 fallback 同步）＋ `analytics.analyze()` 共用函式＋ 2 個測試（含 12 萬列效能） |
+| A4-6 | 線上地圖底圖 | GPS 軌跡圖可勾選「顯示地圖底圖（OSM，需網路）」：`osmTilesPlugin`（Chart.js plugin，依目前縮放計算 z/x/y 並畫 tile，tile 快取、失敗靜默） |
+| A4-7 | 加油紀錄油耗 | `parseFuelLog()`（App `fuel_log.json` 或 CSV）、`fuelEconomyFromLog()`（滿油箱區間 L/100km，對齊 App `FuelLogStore.compute`）＋ 2 個測試＋ UI 匯入卡片 |
 
-## 剩餘（未完成，皆需新資料或設計決策）
+## 剩餘（未完成）
 
 | 順序 | 項目 | 說明 | 估時 |
 |---|---|---|---|
-| 1 | 地圖底圖 | 目前只畫 lat/lng 折線；需離線圖資（如 MBTiles / 內嵌向量）或線上決策 | 4 h+ |
-| 2 | 加油紀錄／滿油箱油耗 | README 的另一模組，需獨立資料來源（與行程 CSV 不同） | 4 h+ |
+| 1 | 離線地圖圖資 | 目前已支援**線上 OSM 底圖**（`#map-tiles` 勾選，需網路）；離線 MBTiles／向量圖資仍需圖資來源 | 4 h+ |
 | 1 | 地圖底圖 | 目前只畫 lat/lng 折線；需離線圖資（如 MBTiles / 內嵌向量）或線上決策 | 4 h+ |
 | 2 | 加油紀錄／滿油箱油耗 | README 的另一模組，需獨立資料來源（與行程 CSV 不同） | 4 h+ |
 

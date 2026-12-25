@@ -417,6 +417,70 @@
     return { samples, kpi, trips };
   }
 
+  /** 解析 App 匯出的加油紀錄：fuel_log.json（[{id,ts,odo,liters,price,full,note}]）或 CSV（ts,odo,liters,price,full） */
+  function parseFuelLog(text) {
+    if (typeof text !== 'string' || text.trim() === '') return [];
+    const trimmed = text.trim();
+    let rows = [];
+    if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+      const arr = JSON.parse(trimmed);
+      rows = Array.isArray(arr) ? arr : [arr];
+    } else {
+      const lines = trimmed.split(/\r?\n/).filter((l) => l.trim() !== '');
+      const header = lines[0].split(',').map((h) => h.trim().toLowerCase());
+      const idx = (name) => header.indexOf(name);
+      const iTs = idx('ts') >= 0 ? idx('ts') : idx('time');
+      const iOdo = idx('odo') >= 0 ? idx('odo') : idx('odokm');
+      const iLiters = idx('liters');
+      const iPrice = idx('price') >= 0 ? idx('price') : idx('priceperl');
+      const iFull = idx('full');
+      for (let i = 1; i < lines.length; i++) {
+        const c = lines[i].split(',');
+        rows.push({
+          ts: Number(c[iTs]), odo: Number(c[iOdo]), liters: Number(c[iLiters]),
+          price: iPrice >= 0 ? Number(c[iPrice]) : 0,
+          full: iFull >= 0 ? !/^(false|0|no)$/i.test((c[iFull] || '').trim()) : true,
+        });
+      }
+    }
+    return rows
+      .map((r) => ({
+        ts: Number(r.ts), odo: Number(r.odo), liters: Number(r.liters),
+        price: Number(r.price) || 0, full: r.full === undefined ? true : Boolean(r.full),
+        note: typeof r.note === 'string' ? r.note : '',
+      }))
+      .filter((r) => Number.isFinite(r.ts) && Number.isFinite(r.odo) && Number.isFinite(r.liters));
+  }
+
+  /** 滿油箱區間油耗（L/100km）：對齊 App FuelLogStore.compute 的算法 */
+  function fuelEconomyFromLog(records) {
+    const sorted = records.slice().sort((a, b) => (a.ts - b.ts) || (a.odo - b.odo));
+    const series = [];
+    let lastFullOdo = null;
+    let pendingLiters = 0;
+    let totalLiters = 0;
+    let totalKm = 0;
+    for (const r of sorted) {
+      if (r.liters <= 0 || r.odo <= 0) continue;
+      if (r.full) {
+        if (lastFullOdo !== null) {
+          pendingLiters += r.liters;
+          const km = r.odo - lastFullOdo;
+          if (km > 0) {
+            series.push({ ts: r.ts, l100: (pendingLiters / km) * 100 });
+            totalLiters += pendingLiters;
+            totalKm += km;
+          }
+          pendingLiters = 0;
+        }
+        lastFullOdo = r.odo;
+      } else if (lastFullOdo !== null) {
+        pendingLiters += r.liters;
+      }
+    }
+    return { series, totalLiters, totalKm, averageL100: totalKm > 0 ? (totalLiters / totalKm) * 100 : null };
+  }
+
   return {
     DAY_MS,
     DEFAULT_TRIP_GAP_MS,
@@ -426,6 +490,8 @@
     parseJson,
     parseData,
     analyze,
+    parseFuelLog,
+    fuelEconomyFromLog,
     summarize,
     fuelEconomy,
     detectTrips,

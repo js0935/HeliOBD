@@ -341,3 +341,32 @@ test('analyze handles 120k rows within budget', () => {
   assert.ok(res.trips.length >= 1);
   assert.ok(ms < 8000, `analyze took ${ms}ms`);
 });
+
+test('parseFuelLog accepts app JSON and CSV', () => {
+  const json = JSON.stringify([
+    { id: 1, ts: 1000, odo: 1000, liters: 40, price: 30, full: true, note: '' },
+    { id: 2, ts: 2000, odo: 1500, liters: 35, price: 31, full: true, note: '' },
+  ]);
+  const r1 = A.parseFuelLog(json);
+  assert.equal(r1.length, 2);
+  assert.equal(r1[1].odo, 1500);
+  const csv = 'ts,odo,liters,price,full\n1000,1000,40,30,true\n2000,1500,35,31,true\n';
+  const r2 = A.parseFuelLog(csv);
+  assert.equal(r2.length, 2);
+  assert.equal(r2[0].full, true);
+});
+
+test('fuelEconomyFromLog computes full-tank L/100km and carries partial fills', () => {
+  const records = [
+    { ts: 1, odo: 1000, liters: 40, price: 30, full: true },
+    { ts: 2, odo: 1300, liters: 10, price: 30, full: false },
+    { ts: 3, odo: 1500, liters: 30, price: 30, full: true },
+    { ts: 4, odo: 2000, liters: 35, price: 30, full: true },
+  ];
+  const sum = A.fuelEconomyFromLog(records);
+  assert.equal(sum.series.length, 2);
+  assert.ok(Math.abs(sum.series[0].l100 - 8.0) < 1e-9); // (10+30)/500*100
+  assert.ok(Math.abs(sum.series[1].l100 - 7.0) < 1e-9); // 35/500*100
+  assert.equal(sum.totalKm, 1000);
+  assert.ok(Math.abs(sum.averageL100 - 7.5) < 1e-9);
+});

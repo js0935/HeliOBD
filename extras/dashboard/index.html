@@ -238,6 +238,7 @@
         <div class="chart-empty" id="track-empty" hidden data-i18n="emptyTrack">沒有 GPS 座標</div>
       </div>
       <div class="chart-hint" data-i18n="hintTrack">由 lat / lng 自動縮放，綠點起點、橘點終點</div>
+        <label class="muted"><input type="checkbox" id="map-tiles" /> <span data-i18n="mapTiles">顯示地圖底圖（OSM，需網路）</span></label>
     </div>
   </section>
 
@@ -295,6 +296,12 @@
       <button id="pg-next" data-i18n="btnNext">下一頁</button>
     </div>
   </section>
+  <section class="card" id="fuel-card">
+    <h2 data-i18n="fuelTitle">加油紀錄</h2>
+    <p class="muted" data-i18n="fuelHint">匯入 App 的 fuel_log.json（或 CSV：ts,odo,liters,price,full），計算滿油箱區間油耗。</p>
+    <input type="file" id="fuel-file" accept=".json,.csv,application/json,text/csv" />
+    <div id="fuel-result" class="muted" aria-live="polite"></div>
+  </section>
 </main>
 
 <div id="toast" class="toast hidden" role="status"></div>
@@ -322,6 +329,10 @@
       btnExportReport: '匯出 HTML 報告', btnResetZoom: '重設縮放', btnInstall: '安裝 App',
       statusEmpty: '尚未載入資料',
       analyzing: '分析中…',
+      fuelTitle: '加油紀錄',
+      fuelHint: '匯入 App 的 fuel_log.json（或 CSV：ts,odo,liters,price,full），計算滿油箱區間油耗。',
+      fuelAvg: '平均 {v} L/100km（{n} 段）',
+      fuelNoData: '資料不足：至少需要兩次滿油箱紀錄',
       fRange: '時間範圍', rangeAll: '全部', range60: '最近 60 秒', range300: '最近 300 秒', range600: '最近 600 秒',
       range7d: '最近 7 天', range30d: '最近 30 天', range90d: '最近 90 天', rangeCustom: '自訂日期',
       fFrom: '起', fTo: '迄', fTrip: '行程', tripAll: '全部行程', fVehicle: '車輛', vehicleAll: '全部',
@@ -334,6 +345,7 @@
       hintLine: '滾輪縮放、拖曳平移；點下方圖例可切換顯示',
       hintBar: '滑過長條看該桶統計；滾輪縮放、拖曳平移',
       hintHist: '每 10 km/h 一格，滑過看樣本數',
+      mapTiles: '顯示地圖底圖（OSM，需網路）',
       hintTrack: '由 lat / lng 自動縮放，綠點起點、橘點終點',
       compareTitle: '行程比較 A / B', fTripA: '行程 A', fTripB: '行程 B', thMetric: '指標', thDiff: '差值 (B−A)',
       compareChart: '正規化速度疊圖（行程進度 %）', emptyCompare: '需要至少兩趟行程',
@@ -366,6 +378,10 @@
       btnExportReport: 'Export HTML report', btnResetZoom: 'Reset zoom', btnInstall: 'Install App',
       statusEmpty: 'No data loaded',
       analyzing: 'Analyzing…',
+      fuelTitle: 'Fuel log',
+      fuelHint: 'Import the app\'s fuel_log.json (or CSV: ts,odo,liters,price,full) to compute full-tank economy.',
+      fuelAvg: 'Average {v} L/100km ({n} intervals)',
+      fuelNoData: 'Not enough data: need at least two full-tank records',
       fRange: 'Time range', rangeAll: 'All', range60: 'Last 60 s', range300: 'Last 300 s', range600: 'Last 600 s',
       range7d: 'Last 7 days', range30d: 'Last 30 days', range90d: 'Last 90 days', rangeCustom: 'Custom dates',
       fFrom: 'From', fTo: 'To', fTrip: 'Trip', tripAll: 'All trips', fVehicle: 'Vehicle', vehicleAll: 'All',
@@ -378,6 +394,7 @@
       hintLine: 'Wheel to zoom, drag to pan; click legend to toggle',
       hintBar: 'Hover bars for bucket stats; wheel zoom, drag pan',
       hintHist: '10 km/h per bin; hover for counts',
+      mapTiles: 'Show map tiles (OSM, needs network)',
       hintTrack: 'Auto-fit on lat / lng; green start, orange end',
       compareTitle: 'Trip comparison A / B', fTripA: 'Trip A', fTripB: 'Trip B', thMetric: 'Metric', thDiff: 'Diff (B−A)',
       compareChart: 'Normalized speed overlay (% of trip)', emptyCompare: 'Need at least two trips',
@@ -403,7 +420,7 @@
       dropped: 'Drop files to import', reset: 'Filters reset', pgInfo: '{a}–{b} / {t}',
     },
   };
-  const state = { lang: 'zh', theme: 'dark', sortKey: 'time', sortDir: 1, page: 0, pageSize: 50, metric: 'distanceKm' };
+  const state = { mapTiles: false, lang: 'zh', theme: 'dark', sortKey: 'time', sortDir: 1, page: 0, pageSize: 50, metric: 'distanceKm' };
 
   function t(key, vars) {
     let s = (I18N[state.lang] && I18N[state.lang][key]) || I18N.zh[key] || key;
@@ -707,6 +724,68 @@
     return chartState.hist;
   }
 
+  // ---------------- OSM 底圖（可選，需網路） ----------------
+  const tileCache = new Map();
+
+  const osmTilesPlugin = {
+    id: 'osmTiles',
+    beforeDatasetsDraw(chart) {
+      if (!state.mapTiles) return;
+      const area = chart.chartArea;
+      if (!area) return;
+      const xs = chart.scales.x;
+      const ys = chart.scales.y;
+      const lngL = xs.getValueForPixel(area.left);
+      const lngR = xs.getValueForPixel(area.right);
+      const latT = ys.getValueForPixel(area.top);
+      const latB = ys.getValueForPixel(area.bottom);
+      if (![lngL, lngR, latT, latB].every(Number.isFinite)) return;
+      const span = Math.abs(lngR - lngL);
+      if (span <= 0 || span > 180) return;
+      const z = Math.max(1, Math.min(18, Math.floor(Math.log2(360 / span))));
+      const n = Math.pow(2, z);
+      const x0 = Math.floor(((lngL + 180) / 360) * n);
+      const x1 = Math.floor(((lngR + 180) / 360) * n);
+      const lat2tile = (lat) => Math.floor(
+        ((1 - Math.log(Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180)) / Math.PI) / 2) * n,
+      );
+      const y0 = lat2tile(Math.max(-85, Math.min(85, latT)));
+      const y1 = lat2tile(Math.max(-85, Math.min(85, latB)));
+      if (x1 - x0 > 12 || y1 - y0 > 12) return;
+      const ctx = chart.ctx;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(area.left, area.top, area.right - area.left, area.bottom - area.top);
+      ctx.clip();
+      ctx.globalAlpha = 0.85;
+      for (let tx = x0; tx <= x1; tx++) {
+        for (let ty = y0; ty <= y1; ty++) {
+          const url = 'https://tile.openstreetmap.org/' + z + '/' + tx + '/' + ty + '.png';
+          let img = tileCache.get(url);
+          if (!img) {
+            img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => chart.draw();
+            img.onerror = () => {};
+            img.src = url;
+            tileCache.set(url, img);
+          }
+          if (!img.complete || img.naturalWidth === 0) continue;
+          const lngA = (tx / n) * 360 - 180;
+          const lngB = ((tx + 1) / n) * 360 - 180;
+          const latA = (Math.atan(Math.sinh(Math.PI * (1 - (2 * ty) / n))) * 180) / Math.PI;
+          const latB = (Math.atan(Math.sinh(Math.PI * (1 - (2 * (ty + 1)) / n))) * 180) / Math.PI;
+          const px1 = xs.getPixelForValue(lngA);
+          const px2 = xs.getPixelForValue(lngB);
+          const py1 = ys.getPixelForValue(latA);
+          const py2 = ys.getPixelForValue(latB);
+          ctx.drawImage(img, px1, py1, px2 - px1, py2 - py1);
+        }
+      }
+      ctx.restore();
+    },
+  };
+
   function ensureTrackChart() {
     if (chartState.track) return chartState.track;
     if (!HAS_CHART) return null;
@@ -719,6 +798,7 @@
           borderWidth: 2, pointRadius: 0, tension: 0, showLine: true,
         }],
       },
+      plugins: [osmTilesPlugin],
       options: {
         responsive: true, maintainAspectRatio: false, animation: false,
         scales: {
@@ -1097,6 +1177,7 @@
     if (!s) return;
     if (s.lang) state.lang = s.lang;
     if (s.theme) state.theme = s.theme;
+    if (s.mapTiles) state.mapTiles = s.mapTiles;
     if (s.metric) state.metric = s.metric;
     if (s.sortKey) state.sortKey = s.sortKey;
     if (s.sortDir) state.sortDir = s.sortDir;
@@ -1218,6 +1299,48 @@
         return;
       }
       ingest(merged, t('merged', { f: okFiles, n: merged.length }) + (bad ? ' (' + bad + ' \u2717)' : ''));
+    });
+  }
+
+  // ---------------- 加油紀錄（fuel_log.json） ----------------
+  function renderFuelLog(text) {
+    const el = $('fuel-result');
+    if (!el) return;
+    try {
+      const records = A.parseFuelLog(text);
+      const sum = A.fuelEconomyFromLog(records);
+      if (sum.averageL100 === null) {
+        el.textContent = t('fuelNoData');
+        return;
+      }
+      const loc = state.lang === 'en' ? 'en-US' : 'zh-TW';
+      const rows = sum.series
+        .map((pt) => new Date(pt.ts).toLocaleDateString(loc) + ': ' + pt.l100.toFixed(1) + ' L/100km')
+        .join('<br>');
+      el.innerHTML = t('fuelAvg', { v: sum.averageL100.toFixed(1), n: sum.series.length }) + (rows ? '<br>' + rows : '');
+    } catch (e) {
+      el.textContent = t('parseFail');
+    }
+  }
+
+  const fuelInput = $('fuel-file');
+  if (fuelInput) {
+    fuelInput.addEventListener('change', () => {
+      const f = fuelInput.files && fuelInput.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => renderFuelLog(String(reader.result || ''));
+      reader.readAsText(f, 'utf-8');
+    });
+  }
+
+  const mapTilesBox = $('map-tiles');
+  if (mapTilesBox) {
+    mapTilesBox.checked = !!state.mapTiles;
+    mapTilesBox.addEventListener('change', () => {
+      state.mapTiles = mapTilesBox.checked;
+      if (chartState.track) chartState.track.draw();
+      saveState();
     });
   }
 
