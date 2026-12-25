@@ -318,3 +318,26 @@ test('detectTrips splits after long idle then moving again', () => {
   // idle threshold disabled -> single trip (gaps are 60s < 5 min)
   assert.equal(A.detectTrips(samples, A.DEFAULT_TRIP_GAP_MS, 0).length, 1);
 });
+
+test('analyze returns samples, kpi and trips consistently', () => {
+  const csv = [HEADER, row(1000, 2000, 60), row(2000, 2500, 70), row(900000, 800, 0)].join('\n');
+  const res = A.analyze(csv);
+  assert.equal(res.samples.length, 3);
+  assert.deepEqual(res.kpi, A.summarize(res.samples));
+  assert.deepEqual(res.trips, A.detectTrips(res.samples));
+});
+
+test('analyze handles 120k rows within budget', () => {
+  const lines = [HEADER];
+  for (let i = 0; i < 120000; i++) {
+    lines.push(row(i * 1000, 800 + (i % 4000), 30 + (i % 60)));
+  }
+  const csv = lines.join('\n');
+  const t0 = Date.now();
+  const res = A.analyze(csv);
+  const ms = Date.now() - t0;
+  assert.equal(res.samples.length, 120000);
+  assert.equal(res.kpi.sampleCount, 120000);
+  assert.ok(res.trips.length >= 1);
+  assert.ok(ms < 8000, `analyze took ${ms}ms`);
+});

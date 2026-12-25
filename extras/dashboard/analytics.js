@@ -409,6 +409,14 @@
     return value.toFixed(digits);
   }
 
+  /** 一次完成「解析＋KPI＋行程切分」（供 Web Worker 與同步 fallback 共用） */
+  function analyze(text, opts = {}) {
+    const samples = parseData(text);
+    const kpi = summarize(samples);
+    const trips = detectTrips(samples, opts.tripGapMs, opts.idleMs);
+    return { samples, kpi, trips };
+  }
+
   return {
     DAY_MS,
     DEFAULT_TRIP_GAP_MS,
@@ -417,6 +425,7 @@
     parseCsv,
     parseJson,
     parseData,
+    analyze,
     summarize,
     fuelEconomy,
     detectTrips,

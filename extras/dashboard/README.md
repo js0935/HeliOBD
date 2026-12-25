@@ -70,3 +70,8 @@ UI 煙霧測試（`test/ui.smoke.test.js`）會自動尋找 Chrome/Edge，找不
 - 油耗以 `fuelRate (L/h) × dt` 積分；若來源沒有 `fuelRate` 則 L/100km 為 0。
 - GPS 軌跡僅以 lat/lng 等比例繪製，沒有圖資底圖與座標投影。
 - 大型檔案（>10 萬點）僅折線/軌跡做 2000 點降採樣，KPI 仍用全量計算。
+
+## 效能
+
+- 大檔案（約 >2 萬列 / 300 KB 文字）由 `analytics-worker.js`（Web Worker）在背景執行緒解析 CSV、計算 KPI 與行程切分，主執行緒只更新畫面；Worker 不可用時自動退回同步路徑。
+- `analytics.analyze(text)` 是 Worker 與同步路徑共用的「解析＋KPI＋行程切分」函式。

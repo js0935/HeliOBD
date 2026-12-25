@@ -1,9 +1,10 @@
-'use strict';
+﻿'use strict';
 
-const CACHE_NAME = 'heliobd-dashboard-v6';
+const CACHE_NAME = 'heliobd-dashboard-v7';
 const ASSETS = [
   './index.html',
   './analytics.js',
+  './analytics-worker.js',
   './vendor/chart.umd.min.js',
   './vendor/chartjs-plugin-zoom.min.js',
   './manifest.webmanifest',

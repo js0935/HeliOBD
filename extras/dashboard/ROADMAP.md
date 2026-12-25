@@ -28,6 +28,8 @@
 | A4-1 | 單元測試 | 29 條（analytics.js） |
 | A4-2 | UI 煙霧測試進 `npm test` | `test/ui.smoke.test.js`（headless Chrome/Edge，找不到則 skip） |
 | A4-3 | 儀表板 README | `README.md` |
+| A4-4 | 英文語系時間戳 | 匯出 HTML 報告時間戳依所選語系（`en-US` / `zh-TW`） |
+| A4-5 | >10 萬點效能 | `analytics-worker.js` Web Worker（解析／KPI／行程切分移出主執行緒，>300 KB 文字啟用、Worker 不可用時自動 fallback 同步）＋ `analytics.analyze()` 共用函式＋ 2 個測試（含 12 萬列效能） |
 
 ## 剩餘（未完成，皆需新資料或設計決策）
 
@@ -35,8 +37,8 @@
 |---|---|---|---|
 | 1 | 地圖底圖 | 目前只畫 lat/lng 折線；需離線圖資（如 MBTiles / 內嵌向量）或線上決策 | 4 h+ |
 | 2 | 加油紀錄／滿油箱油耗 | README 的另一模組，需獨立資料來源（與行程 CSV 不同） | 4 h+ |
-| 3 | 英文語系補齊 | 報告 HTML 內文字與部分提示仍為繁中 | 1 h |
-| 4 | 效能：>10 萬點 KPI | KPI 仍全量計算；可改成分批/Worker | 2 h |
+| 1 | 地圖底圖 | 目前只畫 lat/lng 折線；需離線圖資（如 MBTiles / 內嵌向量）或線上決策 | 4 h+ |
+| 2 | 加油紀錄／滿油箱油耗 | README 的另一模組，需獨立資料來源（與行程 CSV 不同） | 4 h+ |
 
 ## 其他專案（D:\SDK\Pongee，先前工作，未動）
 | 項目 | 狀態 |
