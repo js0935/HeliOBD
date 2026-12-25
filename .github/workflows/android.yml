@@ -97,6 +97,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      HELIOBD_KEYSTORE_BASE64: ${{ secrets.HELIOBD_KEYSTORE_BASE64 }}
+      HELIOBD_KEYSTORE_PASSWORD: ${{ secrets.HELIOBD_KEYSTORE_PASSWORD }}
+      HELIOBD_KEY_ALIAS: ${{ secrets.HELIOBD_KEY_ALIAS }}
+      HELIOBD_KEY_PASSWORD: ${{ secrets.HELIOBD_KEY_PASSWORD }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -119,15 +124,15 @@ jobs:
         run: chmod +x gradlew
 
       - name: Restore release keystore (optional)
-        if: ${{ secrets.HELIOBD_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.HELIOBD_KEYSTORE_BASE64 != '' }}
         shell: bash
         run: |
-          echo "${{ secrets.HELIOBD_KEYSTORE_BASE64 }}" | base64 -d > app/release.keystore
+          echo "$HELIOBD_KEYSTORE_BASE64" | base64 -d > app/release.keystore
           cat > keystore.properties <<EOF
           storeFile=release.keystore
-          storePassword=${{ secrets.HELIOBD_KEYSTORE_PASSWORD }}
-          keyAlias=${{ secrets.HELIOBD_KEY_ALIAS }}
-          keyPassword=${{ secrets.HELIOBD_KEY_PASSWORD }}
+          storePassword=$HELIOBD_KEYSTORE_PASSWORD
+          keyAlias=$HELIOBD_KEY_ALIAS
+          keyPassword=$HELIOBD_KEY_PASSWORD
           EOF
 
       - name: Build release APK
