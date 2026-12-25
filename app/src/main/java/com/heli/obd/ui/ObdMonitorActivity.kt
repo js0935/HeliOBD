@@ -80,7 +80,7 @@ class ObdMonitorActivity : BaseActivity(), ObdManager.Listener {
     private var enabledKeys = linkedSetOf<String>()
     private lateinit var focusTitle: TextView
     private lateinit var focusButtonRow: LinearLayout
-    private lateinit var extendedContainer: LinearLayout
+    private lateinit var extendedContainer: View
     private lateinit var toggleModeBtn: Button
     private lateinit var focusRpmBtn: Button
     private lateinit var focusSpeedBtn: Button

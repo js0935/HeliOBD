@@ -4,6 +4,7 @@ import android.view.View
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.heli.obd.ui.FuelLogActivity
+import com.heli.obd.ui.ObdMonitorActivity
 import com.heli.obd.ui.SettingsActivity
 import com.heli.obd.ui.UdsActivity
 import org.junit.Assert.assertEquals
@@ -45,6 +46,16 @@ class UiSmokeTest {
             scenario.onActivity { activity ->
                 assertNotNull(activity.findViewById<View>(R.id.settings_dynamic_color))
                 assertNotNull(activity.findViewById<View>(R.id.btn_save))
+            }
+        }
+    }
+
+    @Test
+    fun obdMonitorActivityLaunchesWithoutCrash() {
+        ActivityScenario.launch(ObdMonitorActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                assertNotNull(activity.findViewById<View>(R.id.extended_container))
+                assertNotNull(activity.findViewById<View>(R.id.btn_toggle_mode))
             }
         }
     }

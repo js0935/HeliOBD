@@ -406,6 +406,7 @@ App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選�
 
 | 版本 | 內容 |
 |---|---|
+| v0.5.3 | 修復「即時數據」閃退（versionCode 29）：`ObdMonitorActivity` 將 `extended_container` 轉型為 `LinearLayout` 導致 `ClassCastException`（v0.4.0 修 NestedWeights 時該容器已改為 `ConstraintLayout`）→ 欄位型別改為 `View`；`UiSmokeTest` 新增 `ObdMonitorActivity` 啟動冒煙測試（4 例）防止同類回歸 |
 | v0.5.2 | 自主優化第十二批（versionCode 28）：Material You 動態主題色（加入 `com.google.android.material:material:1.14.0`、`Theme.HeliOBD` 父主題改為 `Theme.Material3.DayNight.NoActionBar`、`App.applyDynamicColor()` 依 `dynamic_color` 偏好於 Android 12+ 套用 `DynamicColors`、設定頁新增「動態主題色（Material You）」Switch 預設關閉並於切換時 `recreate()`）；`UiSmokeTest` 新增 SettingsActivity 冒煙測試；`gradle.properties` 調整為低記憶體環境設定（`-Xmx1280m`、`parallel=false`、Kotlin in-process）；**已於實機 Samsung SM-A715F（A71，Android 13）驗證：instrumentation 3/3 通過、MainActivity 正常啟動無崩潰** |
 | v0.5.1 | 自主優化第十一批（versionCode 27）：instrumentation 測試骨架（`app/src/androidTest`＋`UiSmokeTest`：UdsActivity／FuelLogActivity 啟動與元件顯示，以 `ActivityScenario.onActivity` 檢查不依賴視窗焦點；`AndroidJUnitRunner`、androidx.test core-ktx 1.7.0／ext.junit 1.3.0／espresso 3.7.0；`assembleDebugAndroidTest` 可建置測試 APK，並已於 Android 11（API 30）模擬器實測 **2/2 通過**）；todo-api 新增 `/openapi.json`（OpenAPI 3 規格）、`Dockerfile`、`README.md`（新增 2 個測試，總計 36 例） |
 | v0.5.0 | 自主優化第十批（versionCode 26）：自動行程偵測設定開關（設定頁「自動行程偵測」Switch，`trip_prefs` 持久化，預設開啟；關閉時維持連線即錄製的原始行為）；ProDiag Mode 06 新增通過／失敗統計摘要（`Mode06Analyzer.passCount/failCount` 接入 UI）；todo-api 新增分頁（`limit`／`offset`，回傳 `total/limit/offset`，無分頁參數時維持原回應格式；新增 7 個測試，總計 34 例） |
