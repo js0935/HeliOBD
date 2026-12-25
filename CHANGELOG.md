@@ -3,6 +3,15 @@
 本專案所有重要變更記錄於此。版本號對應 `app/build.gradle.kts` 的 `versionName`，GitHub Release 的 tag 為 `vX.Y.Z`、資產固定命名 `HeliOBD.apk`（App 內「檢查更新」依此比對）。
 完整歷史（v0.3.4 以前）見 [README.md](README.md#版本歷史)。
 
+## [0.7.1] - 2026-12-25
+
+### Added
+- `:automotive` 模組（Android Auto Car App Library 1.8.0 骨架）：`CarAppService`／`Session`／`Screen`（MessageTemplate）、`automotive_app_desc.xml`
+
+### Fixed
+- `gradle.properties` 記憶體調整（`-Xmx1536m -XX:MaxMetaspaceSize=768m`），修正 CI Release job `OutOfMemoryError: Metaspace`
+- Release workflow 改為 `:app:assembleRelease`
+
 ## [0.7.0] - 2026-12-25
 
 ### Added

@@ -190,7 +190,7 @@ jobs:
           EOF
 
       - name: Build release APK
-        run: ./gradlew --no-daemon assembleRelease
+        run: ./gradlew --no-daemon :app:assembleRelease
         env:
           HELIOBD_GITHUB_TOKEN: ${{ secrets.HELIOBD_GITHUB_TOKEN }}
           HELIOBD_LLM_API_KEY: ${{ secrets.HELIOBD_LLM_API_KEY }}

@@ -422,6 +422,7 @@ App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選�
 
 | 版本 | 內容 |
 |---|---|
+| v0.7.1 | Android Auto 模組骨架（versionCode 43）：新增 `:automotive` module（`com.heli.obd.automotive`，Car App Library 1.8.0）——`HelioCarAppService`（`CarAppService`）、`HelioCarSession`、`HelioCarScreen`（MessageTemplate 提示在手機上開啟 App）、`automotive_app_desc.xml`、manifest 以 `androidx.car.app.category.IOT` 註冊（DIAGNOSTICS 分類不存在，上架分類可能需再調整）；`gradle.properties` 記憶體調高（`-Xmx1536m -XX:MaxMetaspaceSize=768m`）修正 CI Release job Metaspace OOM；release workflow 改跑 `:app:assembleRelease`（避免多模組一起建置） |
 | v0.7.0 | Wear OS 模組（versionCode 42）：新增 `:wear` module（`com.heli.obd.wear`，standalone Wear App），以 Wearable Data Layer 接收手機推送的 `/heliobd/live`（rpm／speed／coolant／voltage／ts）並顯示；手機端新增 `wear/WearSync`（每 2 秒最多送一次，無 Wear 裝置／Play 服務時靜默忽略）與 `play-services-wearable:19.0.0` 依賴，`App.onCreate()` 掛載；`:wear:assembleDebug` 與 `:app` 測試／lint／detekt 通過 |
 | v0.6.5 | 資料表英文化收尾（versionCode 41）：`ObdDecoder` 負回應代碼（NRC）28 條改為雙語表（`NRC_MESSAGES_ZH`／`NRC_MESSAGES_EN`，`negativeResponseMessages` 依語系取得）；`LicenseValidator` 8 則授權驗證訊息改 `t(zh, en)`；`ObdDecoderTest` 固定 zh 語系並新增英文 NRC 測試。R3（ECU 名稱／NRC／授權訊息英文化）完成 |
 | v0.6.4 | 資料表英文化（versionCode 40）：`EcuNameHelper`（ECU 模組名 78 條）與 `UdsHelper`（NRC 說明與讀寫訊息）改為依系統語系輸出英文（zh 語系維持中文），新增 `EN_NAMES` 對照表與 `t(zh, en)` 語系切換；`EcuNameHelperTest`、`UdsHelperTest` 固定語系並各新增 1 個英文語系測試 |
