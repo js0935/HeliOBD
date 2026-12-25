@@ -21,5 +21,9 @@ build_err.txt
 # OS
 .DS_Store
 
+# JVM crash logs
+hs_err_pid*.log
+replay_pid*.log
+
 # Release APK
 HeliOBD.apk

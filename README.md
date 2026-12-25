@@ -189,6 +189,10 @@ lint 文字報告路徑：`app/build/intermediates/lint_intermediate_text_report
 
 設定 → 外觀模式：**深色 / 淺色 / 跟隨系統**。深色模式為車機場景設計的高對比色票（深底青橘配色），淺色模式為日間戶外閱讀調整。
 
+### 動態主題色（Material You）
+
+設定 → 「動態主題色（Material You）」開關（預設關閉）：Android 12+ 開啟後由系統依桌布取色（`DynamicColors`）；關閉時維持 HeliOBD 預設青橘配色。
+
 ### 故障碼判讀
 
 讀取故障碼後，App 會自動查詢內建資料庫（28,000+ 筆，含車廠專用碼）顯示**故障說明與維修建議**；未收錄的碼提供通用說明。資料庫離線使用，不需網路連線。
@@ -343,7 +347,7 @@ app/src/main/java/com/heli/obd/
 | 藍牙 | ELM327 相容轉接器（SPP） |
 | 通訊 | 標準 OBD-II Mode 01/02/03/05/06/08/0A + AT 指令（OBD 終端機支援 UDS） |
 | 資料庫 | SQLite（assets 打包，28,000+ 筆 DTC 定義）＋ JSON（車廠/車型對照表） |
-| 依賴 | Gradle 版本目錄（`gradle/libs.versions.toml`）：core-ktx 1.17、appcompat 1.8、constraintlayout 2.2.2、lifecycle 2.11.1、core-splashscreen 1.2、work-runtime-ktx 2.12.0；AGP 8.9.3 |
+| 依賴 | Gradle 版本目錄（`gradle/libs.versions.toml`）：core-ktx 1.17、appcompat 1.8、constraintlayout 2.2.2、lifecycle 2.11.1、core-splashscreen 1.2、work-runtime-ktx 2.12.0、material 1.14.0；AGP 8.9.3 |
 | 狀態 | 0 errors / 12 warnings（版本升級提示，版本目錄下重複回報；詳見下節，皆為刻意保留） |
 
 ---
@@ -402,6 +406,7 @@ App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選�
 
 | 版本 | 內容 |
 |---|---|
+| v0.5.2 | 自主優化第十二批（versionCode 28）：Material You 動態主題色（加入 `com.google.android.material:material:1.14.0`、`Theme.HeliOBD` 父主題改為 `Theme.Material3.DayNight.NoActionBar`、`App.applyDynamicColor()` 依 `dynamic_color` 偏好於 Android 12+ 套用 `DynamicColors`、設定頁新增「動態主題色（Material You）」Switch 預設關閉並於切換時 `recreate()`）；`UiSmokeTest` 新增 SettingsActivity 冒煙測試；`gradle.properties` 調整為低記憶體環境設定（`-Xmx1280m`、`parallel=false`、Kotlin in-process）；**已於實機 Samsung SM-A715F（A71，Android 13）驗證：instrumentation 3/3 通過、MainActivity 正常啟動無崩潰** |
 | v0.5.1 | 自主優化第十一批（versionCode 27）：instrumentation 測試骨架（`app/src/androidTest`＋`UiSmokeTest`：UdsActivity／FuelLogActivity 啟動與元件顯示，以 `ActivityScenario.onActivity` 檢查不依賴視窗焦點；`AndroidJUnitRunner`、androidx.test core-ktx 1.7.0／ext.junit 1.3.0／espresso 3.7.0；`assembleDebugAndroidTest` 可建置測試 APK，並已於 Android 11（API 30）模擬器實測 **2/2 通過**）；todo-api 新增 `/openapi.json`（OpenAPI 3 規格）、`Dockerfile`、`README.md`（新增 2 個測試，總計 36 例） |
 | v0.5.0 | 自主優化第十批（versionCode 26）：自動行程偵測設定開關（設定頁「自動行程偵測」Switch，`trip_prefs` 持久化，預設開啟；關閉時維持連線即錄製的原始行為）；ProDiag Mode 06 新增通過／失敗統計摘要（`Mode06Analyzer.passCount/failCount` 接入 UI）；todo-api 新增分頁（`limit`／`offset`，回傳 `total/limit/offset`，無分頁參數時維持原回應格式；新增 7 個測試，總計 34 例） |
 | v0.4.9 | 自主優化第九批（versionCode 25）：凍結框多幀支援（`ObdManager.readFreezeFrame(frame)` 以 `02 <PID> <frame>` 個別讀取、`ObdDecoder.normalizeMode02Response` 去除 Frame 位元組並修正 Mode 02 解碼、FreezeFrameActivity 幀號切換按鈕 0–2、模擬模式提供幀 0／1 兩組資料）；新增 6 個單元測試（Mode 02 正規化與解碼，總計 394 例） |

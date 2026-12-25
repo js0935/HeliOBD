@@ -7,6 +7,7 @@ package com.heli.obd
 
 import android.app.Application
 import androidx.appcompat.app.AppCompatDelegate
+import com.google.android.material.color.DynamicColors
 import com.heli.obd.elm.ObdManager
 import com.heli.obd.license.LicenseManager
 
@@ -28,6 +29,14 @@ class App : Application() {
         super.onCreate()
         license = LicenseManager(this, PUBLIC_KEY_B64)
         applyAppearance()
+        applyDynamicColor()
+    }
+
+    /** 動態主題色（Material You，Android 12+）：開啟時依桌布取色，否則使用預設青橘配色 */
+    private fun applyDynamicColor() {
+        val enabled = getSharedPreferences(ObdManager.PREFS, MODE_PRIVATE)
+            .getBoolean(KEY_DYNAMIC_COLOR, false)
+        if (enabled) DynamicColors.applyToActivitiesIfAvailable(this)
     }
 
     /** 依設定套用日夜模式（深色/淺色/跟隨系統），於任何 Activity 建立前生效 */
@@ -50,6 +59,9 @@ class App : Application() {
 
         /** 外觀模式（system/light/dark），存於 ObdManager.PREFS */
         const val KEY_APPEARANCE = "appearance"
+
+        /** 動態主題色（Material You）開關，存於 ObdManager.PREFS */
+        const val KEY_DYNAMIC_COLOR = "dynamic_color"
 
         fun from(context: android.content.Context): App =
             context.applicationContext as App

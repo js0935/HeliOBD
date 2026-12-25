@@ -174,6 +174,8 @@
     <string name="settings_auto_trip_label">自動行程偵測</string>
     <string name="settings_auto_trip_desc">連續靜止 5 分鐘自動結束行程，再次移動自動開始新行程</string>
     <string name="pro_diag_monitor_summary">監控測試：通過 %1$d · 失敗 %2$d</string>
+    <string name="settings_dynamic_color_label">動態主題色（Material You）</string>
+    <string name="settings_dynamic_color_desc">Android 12+ 依桌布取色；關閉則使用 HeliOBD 預設青橘配色</string>
     <string name="feat_desc_multi_car">一台裝置管理多台愛車</string>
 
     <!-- 授權 -->

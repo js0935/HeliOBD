@@ -111,6 +111,17 @@ class SettingsActivity : BaseActivity(), ObdManager.Listener {
         renderAppearance()
         findViewById<View>(R.id.settings_appearance_row).setOnClickListener { pickAppearance() }
 
+        val dynamicColorSwitch = findViewById<SwitchCompat>(R.id.settings_dynamic_color)
+        dynamicColorSwitch.isChecked = getSharedPreferences(ObdManager.PREFS, MODE_PRIVATE)
+            .getBoolean(App.KEY_DYNAMIC_COLOR, false)
+        dynamicColorSwitch.setOnClickListener {
+            getSharedPreferences(ObdManager.PREFS, MODE_PRIVATE).edit {
+                putBoolean(App.KEY_DYNAMIC_COLOR, dynamicColorSwitch.isChecked)
+            }
+            com.google.android.material.color.DynamicColors.applyToActivitiesIfAvailable(application)
+            recreate()
+        }
+
         llmBaseUrlField = findViewById(R.id.settings_llm_base_url)
         llmApiKeyField = findViewById(R.id.settings_llm_api_key)
         llmModelField = findViewById(R.id.settings_llm_model)
