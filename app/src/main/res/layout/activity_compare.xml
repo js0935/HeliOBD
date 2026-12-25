@@ -46,9 +46,9 @@
         android:layout_marginTop="12dp"
         android:orientation="horizontal">
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_capture_a"
-            style="?android:attr/buttonBarButtonStyle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -57,9 +57,9 @@
             android:textColor="@color/primary"
             android:textSize="15sp" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_capture_b"
-            style="?android:attr/buttonBarButtonStyle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
@@ -69,9 +69,9 @@
             android:textColor="@color/primary"
             android:textSize="15sp" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_clear"
-            style="?android:attr/buttonBarButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"

@@ -111,7 +111,8 @@
         android:layout_weight="1" />
 
     <!-- 播放按鈕 -->
-    <Button
+    <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
         android:id="@+id/btn_play"
         android:layout_width="match_parent"
         android:layout_height="56dp"

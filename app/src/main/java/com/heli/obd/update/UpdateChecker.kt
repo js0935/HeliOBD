@@ -63,6 +63,24 @@ object UpdateChecker {
         return false
     }
 
+    /**
+     * 純函數：從 Release JSON 取出 APK 下載 URL。
+     * 優先採用舊版更新器認識的 `HeliOBD.apk`，找不到時退回任一 `.apk` 資產，
+     * 確保新舊版本都能透過「檢查更新」取得新版 APK。
+     */
+    internal fun pickApkUrl(releaseJson: JSONObject): String? {
+        val assets = releaseJson.optJSONArray("assets") ?: return null
+        var fallback: String? = null
+        for (i in 0 until assets.length()) {
+            val a = assets.optJSONObject(i) ?: continue
+            val name = a.optString("name")
+            val url = a.optString("browser_download_url").ifEmpty { null } ?: continue
+            if (name == APK_ASSET_NAME) return url
+            if (fallback == null && name.endsWith(".apk", ignoreCase = true)) fallback = url
+        }
+        return fallback
+    }
+
     /** 查詢 GitHub 最新 Release；失敗或無資料回傳 null（勿阻斷 App 流程） */
     fun fetchLatest(): Release? = runCatching {
         val conn = URL("https://api.github.com/repos/$REPO/releases/latest")
@@ -76,18 +94,7 @@ object UpdateChecker {
             if (conn.responseCode != 200) return null
             val json = JSONObject(conn.inputStream.bufferedReader(Charsets.UTF_8).readText())
             val version = json.optString("tag_name").removePrefix("v")
-            var apkUrl: String? = null
-            val assets = json.optJSONArray("assets")
-            if (assets != null) {
-                for (i in 0 until assets.length()) {
-                    val a = assets.optJSONObject(i) ?: continue
-                    if (a.optString("name") == APK_ASSET_NAME) {
-                        apkUrl = a.optString("browser_download_url").ifEmpty { null }
-                        break
-                    }
-                }
-            }
-            Release(version, apkUrl, json.optString("body"))
+            Release(version, pickApkUrl(json), json.optString("body"))
         } finally {
             conn.disconnect()
         }

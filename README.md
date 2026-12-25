@@ -139,8 +139,17 @@ GitHub Token 與 LLM API Key 改由建置參數注入 `BuildConfig.GITHUB_TOKEN`
 gradlew.bat assembleDebug -Pheliobd.githubToken=ghp_xxx -Pheliobd.llmApiKey=nvapi-xxx
 ```
 
+亦可寫入 `local.properties`（已 gitignore）：`heliobd.llmApiKey=...`、`heliobd.githubToken=...`，本機建置會自動帶入。
 CI 環境可用環境變數 `HELIOBD_GITHUB_TOKEN`、`HELIOBD_LLM_API_KEY`（GitHub Actions secrets）。
 未設定時：LOG 自動上傳會跳過（不影響其他功能）；AI 深度解讀會提示至設定頁輸入金鑰。
+
+### 發佈 Release 與舊版更新相容
+
+舊版 App 的「檢查更新」透過 GitHub `releases/latest` 取得版本與資產，**只認資產名稱 `HeliOBD.apk`**、版本取 `tag_name`（如 `v0.5.4`）。發佈時需：
+
+1. tag 使用 `vX.Y.Z` 格式（CI `release` job 於 `v*` tag 觸發）。
+2. Release 資產命名為 `HeliOBD.apk`（CI workflow 已自動改名）。
+3. 以**與舊版相同的 release keystore** 簽章，否則舊版下載後會因簽章不同無法覆蓋安裝。CI 可用 secrets：`HELIOBD_KEYSTORE_BASE64`（base64 的 keystore 檔）、`HELIOBD_KEYSTORE_PASSWORD`、`HELIOBD_KEY_ALIAS`、`HELIOBD_KEY_PASSWORD` 還原簽章設定；未設定時產出未簽章 APK，僅供測試。
 
 ### 品質驗證
 
@@ -406,6 +415,9 @@ App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選�
 
 | 版本 | 內容 |
 |---|---|
+| v0.5.6 | UI 配色修正（versionCode 32）：修正日夜色票語意反置（`values/` 改為淺色日間配色、`values-night/` 改為深色夜間配色，`window_light_status_bar` 同步對調），使「深色／淺色／跟隨系統」與實際顏色一致；`Theme.HeliOBD` 補齊 Material 3 色票屬性（colorPrimary/OnPrimary/Container、colorSecondary、colorSurface/Container、colorOutline、colorControl*、colorError 等）全數對應青橘品牌色，避免 Material 元件出現預設紫色；移除 AppCompatButton 的 `?android:attr/buttonBarButtonStyle`（在 Material3 主題下造成洋紅底色）並加 `android:backgroundTint="@null"`；已於 A71 實機驗證日／夜兩套色票與按鈕文字皆正常顯示 |
+| v0.5.5 | 修復 Material3 主題下按鈕文字消失（versionCode 31）：`Theme.Material3` 會把 layout 的 `<Button>` 膨脹成 MaterialButton，忽略 `android:background` 並以 `colorPrimary` 填色，導致 `textColor=@color/primary` 的按鈕（如 AI 診斷「AI 深度解讀」、從 OBD 讀取、加入…）文字與背景同色看不見；將 34 個 layout 的 `<Button>` 全部改為 `<androidx.appcompat.widget.AppCompatButton>` 以保留原本自訂背景與文字配色 |
+| v0.5.4 | AI 模型與更新相容修正（versionCode 30）：預設模型改為 `z-ai/glm-5.3-flash`（NVIDIA NIM GLM-5.3-Flash，修正舊預設 `nvidia/nemotron-3-ultra-550b-a55b` 對此帳號回 HTTP 404 的問題；設定頁提示與 preset 同步更新）；`local.properties` 也可注入 `heliobd.llmApiKey`（gitignored，本機建置自動帶入）；更新檢查相容舊版（`UpdateChecker.pickApkUrl` 優先 `HeliOBD.apk`、找不到時退回任一 `.apk` 資產；CI Release job 支援從 secrets 還原 release keystore、並將資產固定命名為 `HeliOBD.apk` 供舊版更新器下載）；新增 4 個 UpdateChecker 測試（總計 398 例） |
 | v0.5.3 | 修復「即時數據」閃退（versionCode 29）：`ObdMonitorActivity` 將 `extended_container` 轉型為 `LinearLayout` 導致 `ClassCastException`（v0.4.0 修 NestedWeights 時該容器已改為 `ConstraintLayout`）→ 欄位型別改為 `View`；`UiSmokeTest` 新增 `ObdMonitorActivity` 啟動冒煙測試（4 例）防止同類回歸 |
 | v0.5.2 | 自主優化第十二批（versionCode 28）：Material You 動態主題色（加入 `com.google.android.material:material:1.14.0`、`Theme.HeliOBD` 父主題改為 `Theme.Material3.DayNight.NoActionBar`、`App.applyDynamicColor()` 依 `dynamic_color` 偏好於 Android 12+ 套用 `DynamicColors`、設定頁新增「動態主題色（Material You）」Switch 預設關閉並於切換時 `recreate()`）；`UiSmokeTest` 新增 SettingsActivity 冒煙測試；`gradle.properties` 調整為低記憶體環境設定（`-Xmx1280m`、`parallel=false`、Kotlin in-process）；**已於實機 Samsung SM-A715F（A71，Android 13）驗證：instrumentation 3/3 通過、MainActivity 正常啟動無崩潰** |
 | v0.5.1 | 自主優化第十一批（versionCode 27）：instrumentation 測試骨架（`app/src/androidTest`＋`UiSmokeTest`：UdsActivity／FuelLogActivity 啟動與元件顯示，以 `ActivityScenario.onActivity` 檢查不依賴視窗焦點；`AndroidJUnitRunner`、androidx.test core-ktx 1.7.0／ext.junit 1.3.0／espresso 3.7.0；`assembleDebugAndroidTest` 可建置測試 APK，並已於 Android 11（API 30）模擬器實測 **2/2 通過**）；todo-api 新增 `/openapi.json`（OpenAPI 3 規格）、`Dockerfile`、`README.md`（新增 2 個測試，總計 36 例） |

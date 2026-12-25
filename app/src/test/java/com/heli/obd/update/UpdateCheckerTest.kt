@@ -62,4 +62,43 @@ class UpdateCheckerTest {
         assertTrue(UpdateChecker.isNewer("0.2", "0.2.1"))
         assertFalse(UpdateChecker.isNewer("0.2.1", "0.2"))
     }
+
+    // ===== pickApkUrl（新舊版更新相容） =====
+
+    private fun releaseJson(assets: String): org.json.JSONObject =
+        org.json.JSONObject("""{"tag_name":"v0.5.4","assets":[$assets]}""")
+
+    @Test
+    fun pickApkUrl_prefersHelioObdApkAsset() {
+        val json = releaseJson(
+            """{"name":"other.apk","browser_download_url":"https://x/other.apk"},""" +
+                """{"name":"HeliOBD.apk","browser_download_url":"https://x/HeliOBD.apk"}"""
+        )
+        assertEquals("https://x/HeliOBD.apk", UpdateChecker.pickApkUrl(json))
+    }
+
+    @Test
+    fun pickApkUrl_fallsBackToAnyApkAsset() {
+        val json = releaseJson(
+            """{"name":"notes.txt","browser_download_url":"https://x/notes.txt"},""" +
+                """{"name":"app-release.apk","browser_download_url":"https://x/app-release.apk"}"""
+        )
+        assertEquals("https://x/app-release.apk", UpdateChecker.pickApkUrl(json))
+    }
+
+    @Test
+    fun pickApkUrl_returnsNullWhenNoApkAsset() {
+        val json = releaseJson("""{"name":"notes.txt","browser_download_url":"https://x/notes.txt"}""")
+        assertEquals(null, UpdateChecker.pickApkUrl(json))
+        assertEquals(null, UpdateChecker.pickApkUrl(org.json.JSONObject("{}")))
+    }
+
+    @Test
+    fun pickApkUrl_skipsAssetWithoutDownloadUrl() {
+        val json = releaseJson(
+            """{"name":"HeliOBD.apk","browser_download_url":""},""" +
+                """{"name":"fallback.apk","browser_download_url":"https://x/fallback.apk"}"""
+        )
+        assertEquals("https://x/fallback.apk", UpdateChecker.pickApkUrl(json))
+    }
 }

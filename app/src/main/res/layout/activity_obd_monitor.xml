@@ -26,7 +26,8 @@
             android:textSize="16sp"
             android:textStyle="bold" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_connect"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -35,7 +36,8 @@
             android:text="@string/obd_connect"
             android:textColor="@color/text_primary" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_disconnect"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -54,9 +56,9 @@
         android:layout_marginTop="8dp"
         android:orientation="horizontal">
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_customize"
-            style="?android:attr/buttonBarButtonStyle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -65,9 +67,9 @@
             android:text="@string/monitor_customize"
             android:textColor="@color/lock" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_unit"
-            style="?android:attr/buttonBarButtonStyle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
@@ -76,9 +78,9 @@
             android:background="@drawable/bg_card"
             android:textColor="@color/text_primary" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_chart"
-            style="?android:attr/buttonBarButtonStyle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
@@ -124,9 +126,9 @@
         android:layout_marginTop="8dp"
         android:orientation="horizontal">
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_focus_rpm"
-            style="?android:attr/buttonBarButtonStyle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -135,9 +137,9 @@
             android:text="@string/obd_rpm"
             android:textColor="@color/text_primary" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_focus_speed"
-            style="?android:attr/buttonBarButtonStyle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
@@ -147,9 +149,9 @@
             android:text="@string/obd_speed"
             android:textColor="@color/text_primary" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_focus_coolant"
-            style="?android:attr/buttonBarButtonStyle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
@@ -159,9 +161,9 @@
             android:text="@string/obd_temp"
             android:textColor="@color/text_primary" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_focus_voltage"
-            style="?android:attr/buttonBarButtonStyle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
@@ -173,9 +175,9 @@
     </LinearLayout>
 
     <!-- 精簡／完整模式切換 -->
-    <Button
+    <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
         android:id="@+id/btn_toggle_mode"
-        style="?android:attr/buttonBarButtonStyle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
@@ -462,7 +464,8 @@
             app:layout_constraintTop_toBottomOf="@id/ext_fuel"
             app:layout_constraintBottom_toTopOf="@id/tile_scroll">
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
                 android:id="@+id/btn_page_prev"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -483,7 +486,8 @@
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
                 android:id="@+id/btn_page_next"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

@@ -141,7 +141,8 @@
             android:textSize="15sp" />
     </LinearLayout>
 
-    <Button
+    <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
         android:id="@+id/btn_diag_refresh"
         android:layout_width="match_parent"
         android:layout_height="52dp"

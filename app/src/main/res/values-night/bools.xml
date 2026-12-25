@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 淺色模式：狀態列圖示用深色 -->
-    <bool name="window_light_status_bar">true</bool>
+    <!-- 深色主題（夜間）：深底 → 淺色狀態列圖示 -->
+    <bool name="window_light_status_bar">false</bool>
 </resources>

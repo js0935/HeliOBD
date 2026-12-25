@@ -72,9 +72,9 @@
                 android:layout_marginTop="4dp"
                 android:columnCount="3" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
                 android:id="@+id/btn_voice_input"
-                style="?android:attr/buttonBarButtonStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
@@ -99,9 +99,9 @@
                 android:layout_marginTop="6dp"
                 android:orientation="horizontal">
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_read_dtc"
-            style="?android:attr/buttonBarButtonStyle"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -110,9 +110,9 @@
                     android:textColor="@color/primary"
                     android:textSize="14sp" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_add_dtc"
-            style="?android:attr/buttonBarButtonStyle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
@@ -147,7 +147,8 @@
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
                 android:id="@+id/btn_diagnose"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
@@ -157,7 +158,8 @@
                 android:textColor="@android:color/white"
                 android:textSize="16sp" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
                 android:id="@+id/btn_llm_diagnose"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"

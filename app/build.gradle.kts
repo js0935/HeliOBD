@@ -10,11 +10,18 @@ val keystoreProperties = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
-// 憑證不再硬編碼於原始碼：由 gradle 屬性（-P 或 gradle.properties）或環境變數注入。
+// 憑證不硬編碼於原始碼：由 gradle 屬性（-P）、local.properties（gitignored）或環境變數注入。
 // 例：-Pheliobd.githubToken=ghp_xxx -Pheliobd.llmApiKey=nvapi-xxx
+val localSecretProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
 fun secretProperty(name: String, envName: String): String {
     val prop = (project.findProperty(name) as String?)?.trim().orEmpty()
     if (prop.isNotEmpty()) return prop
+    val local = localSecretProperties.getProperty(name)?.trim().orEmpty()
+    if (local.isNotEmpty()) return local
     return (System.getenv(envName) ?: "").trim()
 }
 
@@ -32,8 +39,8 @@ android {
         applicationId = "com.heli.obd"
         minSdk = 26
         targetSdk = 36
-        versionCode = 29
-        versionName = "0.5.3"
+        versionCode = 32
+        versionName = "0.5.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GITHUB_TOKEN", kotlinStringLiteral(embeddedGithubToken))
         buildConfigField("String", "LLM_API_KEY", kotlinStringLiteral(embeddedLlmApiKey))

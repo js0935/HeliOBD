@@ -1,30 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 深色車機主題配色 -->
-    <color name="bg">#0F1419</color>
-    <color name="surface">#1B2530</color>
-    <color name="surface_alt">#26323F</color>
-    <color name="stroke">#1AFFFFFF</color>
-    <color name="primary">#00B4D8</color>
-    <color name="primary_dark">#0A7E99</color>
-    <color name="accent">#FF6B35</color>
-    <color name="text_primary">#E8EDF2</color>
-    <color name="text_secondary">#8A99A8</color>
-    <color name="success">#2ECC71</color>
-    <color name="danger">#E74C3C</color>
-    <color name="lock">#F1C40F</color>
-    <color name="amber">#FFC107</color>
+    <!-- 淺色主題配色（日間／系統淺色模式） -->
+    <color name="bg">#F2F4F7</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_alt">#E6EBF0</color>
+    <color name="stroke">#D8E0E8</color>
+    <color name="primary">#007A99</color>
+    <color name="primary_dark">#06667E</color>
+    <color name="accent">#E85D26</color>
+    <color name="text_primary">#17222D</color>
+    <color name="text_secondary">#5A6B7A</color>
+    <color name="success">#1E9E57</color>
+    <color name="danger">#C0392B</color>
+    <color name="lock">#B7950B</color>
+    <color name="amber">#D48806</color>
 
-    <!-- 按壓狀態色（按鈕/卡片按下時） -->
-    <color name="accent_pressed">#D9531F</color>
-    <color name="primary_pressed">#086A80</color>
+    <!-- 按壓狀態（深色／淺色各一組） -->
+    <color name="accent_pressed">#C74E1F</color>
+    <color name="primary_pressed">#05566B</color>
 
-    <!-- 衍生透明度色票（ripple / 圖示環 stroke） -->
-    <color name="primary_20">#3300B4D8</color>
-    <color name="primary_25">#4000B4D8</color>
+    <!-- 半透明主色（ripple / 邊框） -->
+    <color name="primary_20">#33007A99</color>
+    <color name="primary_25">#40007A99</color>
 
-    <!-- OBD 狀態膠囊（pill 背景：狀態色 15% 透明度，文字用狀態本色） -->
-    <color name="pill_connected">#262ECC71</color>
-    <color name="pill_demo">#26FF6B35</color>
-    <color name="pill_idle">#268A99A8</color>
+    <!-- OBD 狀態膠囊（連線綠／模擬橘／未連線灰） -->
+    <color name="pill_connected">#261E9E57</color>
+    <color name="pill_demo">#26E85D26</color>
+    <color name="pill_idle">#265A6B7A</color>
+
+    <!-- Material 3 on-color -->
+    <color name="on_primary">#FFFFFF</color>
+    <color name="on_accent">#FFFFFF</color>
 </resources>

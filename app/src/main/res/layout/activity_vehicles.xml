@@ -40,7 +40,8 @@
     </LinearLayout>
 
     <!-- 新增按鈕 -->
-    <Button
+    <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
         android:id="@+id/btn_add"
         android:layout_width="match_parent"
         android:layout_height="52dp"

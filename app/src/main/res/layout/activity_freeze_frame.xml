@@ -46,9 +46,9 @@
         android:textColor="@color/text_secondary"
         android:textSize="13sp" />
 
-    <Button
+    <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
         android:id="@+id/btn_freeze_frame"
-        style="?android:attr/buttonBarButtonStyle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
@@ -157,7 +157,8 @@
         </LinearLayout>
     </ScrollView>
 
-    <Button
+    <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
         android:id="@+id/btn_freeze_refresh"
         android:layout_width="match_parent"
         android:layout_height="52dp"

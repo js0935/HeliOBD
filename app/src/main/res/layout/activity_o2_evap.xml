@@ -74,7 +74,8 @@
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
                     android:id="@+id/btn_o2"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
@@ -109,7 +110,8 @@
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
                     android:id="@+id/btn_evap"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"

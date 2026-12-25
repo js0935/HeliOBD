@@ -69,7 +69,8 @@
             android:layout_marginTop="12dp"
             android:orientation="horizontal">
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
                 android:id="@+id/btn_connect_settings"
                 android:layout_width="0dp"
                 android:layout_height="48dp"
@@ -83,7 +84,8 @@
                 android:layout_width="8dp"
                 android:layout_height="1dp" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
                 android:id="@+id/btn_disconnect_settings"
                 android:layout_width="0dp"
                 android:layout_height="48dp"
@@ -181,9 +183,9 @@
             android:layout_marginTop="12dp"
             android:orientation="horizontal">
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
                 android:id="@+id/btn_log_share"
-                style="?android:attr/buttonBarButtonStyle"
                 android:layout_width="0dp"
                 android:layout_height="40dp"
                 android:layout_weight="1"
@@ -446,9 +448,9 @@
             android:textColorHint="@color/text_secondary"
             android:textSize="14sp" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_llm_preset"
-            style="?android:attr/buttonBarButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
@@ -489,9 +491,9 @@
             android:layout_marginTop="12dp"
             android:orientation="horizontal">
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
                 android:id="@+id/btn_backup_export"
-                style="?android:attr/buttonBarButtonStyle"
                 android:layout_width="0dp"
                 android:layout_height="48dp"
                 android:layout_marginEnd="6dp"
@@ -501,9 +503,9 @@
                 android:textColor="@color/text_primary"
                 android:textSize="14sp" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
                 android:id="@+id/btn_backup_import"
-                style="?android:attr/buttonBarButtonStyle"
                 android:layout_width="0dp"
                 android:layout_height="48dp"
                 android:layout_marginStart="6dp"
@@ -514,9 +516,9 @@
                 android:textSize="14sp" />
         </LinearLayout>
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_dtc_update"
-            style="?android:attr/buttonBarButtonStyle"
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:layout_marginTop="8dp"
@@ -605,9 +607,9 @@
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_webdav_backup"
-            style="?android:attr/buttonBarButtonStyle"
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:layout_marginTop="8dp"
@@ -661,7 +663,8 @@
                 android:layout_marginStart="12dp" />
         </LinearLayout>
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_check_update"
             android:layout_width="match_parent"
             android:layout_height="48dp"
@@ -697,7 +700,8 @@
             android:textSize="13sp" />
     </LinearLayout>
 
-    <Button
+    <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
         android:id="@+id/btn_save"
         android:layout_width="match_parent"
         android:layout_height="52dp"

@@ -46,7 +46,8 @@
         android:textColor="@color/text_secondary"
         android:textSize="13sp" />
 
-    <Button
+    <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
         android:id="@+id/btn_scan"
         android:layout_width="match_parent"
         android:layout_height="52dp"

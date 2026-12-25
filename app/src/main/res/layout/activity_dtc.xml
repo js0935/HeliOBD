@@ -22,7 +22,8 @@
             android:textColor="@color/text_secondary"
             android:textSize="15sp" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_read_dtc"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -33,7 +34,8 @@
             android:textColor="@color/text_primary"
             android:textSize="13sp" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_clear_dtc"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -45,7 +47,8 @@
             android:textColor="@color/danger"
             android:textSize="13sp" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_export_dtc"
             android:layout_width="0dp"
             android:layout_height="wrap_content"

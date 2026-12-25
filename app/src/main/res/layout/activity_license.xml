@@ -51,7 +51,8 @@
                     android:textIsSelectable="true"
                     android:textSize="18sp" />
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
                     android:id="@+id/btn_copy_id"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -90,7 +91,8 @@
             android:textColor="@color/text_primary"
             android:textColorHint="@color/text_secondary" />
 
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_activate"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -118,7 +120,8 @@
             android:orientation="vertical" />
 
         <!-- 移除授權 -->
-        <Button
+        <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
             android:id="@+id/btn_deactivate"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

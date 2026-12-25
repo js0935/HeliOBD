@@ -118,14 +118,34 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
+      - name: Restore release keystore (optional)
+        if: ${{ secrets.HELIOBD_KEYSTORE_BASE64 != '' }}
+        shell: bash
+        run: |
+          echo "${{ secrets.HELIOBD_KEYSTORE_BASE64 }}" | base64 -d > app/release.keystore
+          cat > keystore.properties <<EOF
+          storeFile=release.keystore
+          storePassword=${{ secrets.HELIOBD_KEYSTORE_PASSWORD }}
+          keyAlias=${{ secrets.HELIOBD_KEY_ALIAS }}
+          keyPassword=${{ secrets.HELIOBD_KEY_PASSWORD }}
+          EOF
+
       - name: Build release APK
         run: ./gradlew --no-daemon assembleRelease
         env:
           HELIOBD_GITHUB_TOKEN: ${{ secrets.HELIOBD_GITHUB_TOKEN }}
           HELIOBD_LLM_API_KEY: ${{ secrets.HELIOBD_LLM_API_KEY }}
 
+      # 舊版 App 的 UpdateChecker 只認資產名稱 HeliOBD.apk，發佈時固定改名以維持相容
+      - name: Prepare HeliOBD.apk asset
+        shell: bash
+        run: |
+          SRC=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          cp "$SRC" HeliOBD.apk
+          ls -l HeliOBD.apk
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/release/*.apk
+          files: HeliOBD.apk
           generate_release_notes: true

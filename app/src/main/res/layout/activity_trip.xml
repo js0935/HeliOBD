@@ -53,7 +53,8 @@
     </LinearLayout>
 
     <!-- 記錄控制 -->
-    <Button
+    <androidx.appcompat.widget.AppCompatButton
+            android:backgroundTint="@null"
         android:id="@+id/btn_record"
         android:layout_width="match_parent"
         android:layout_height="54dp"
