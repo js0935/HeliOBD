@@ -11,6 +11,7 @@ import android.os.Build
 import androidx.core.content.FileProvider
 import androidx.core.content.edit
 import com.heli.obd.BuildConfig
+import com.heli.obd.R
 import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.File
@@ -90,7 +91,7 @@ object LogUploader {
             putExtra(Intent.EXTRA_SUBJECT, "HeliOBD LOG - ${file.name}")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(intent, "分享 LOG 檔案"))
+        context.startActivity(Intent.createChooser(intent, context.getString(R.string.log_share)))
         return true
     }
 

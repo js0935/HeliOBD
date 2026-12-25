@@ -1287,10 +1287,36 @@
     <string name="pro_diag_permanent">Permanent</string>
     <string name="pro_diag_empty">No DTCs</string>
     <string name="pro_diag_refresh">Refresh</string>
-    <string name="chart_select_signals_hint">Pick signals to plot (selected %1$d / max %2$d)</string>
+    <string name="chart_select_signals_hint">Pick signals to plot (selected %1$d, max %2$d)</string>
     <string name="chart_select_clear">Clear all</string>
     <string name="chart_select_done">Done</string>
-    <string name="chart_select_limit">You can select up to %1$d signals</string>
     <string name="chart_signal_current">Now %1$s %2$s</string>
     <string name="chart_signal_no_value">No data yet</string>
+    <string name="dtc_update_err_release">Could not read release info</string>
+    <string name="dtc_update_err_asset">Latest release has no DTC database</string>
+    <string name="dtc_update_err_download">Download failed</string>
+    <string name="dtc_update_err_format">Invalid file format</string>
+    <string name="dtc_update_err_write">Write failed</string>
+    <plurals name="dtc_update_ok">
+        <item quantity="one">Updated (%1$d byte)</item>
+        <item quantity="other">Updated (%1$d bytes)</item>
+    </plurals>
+    <string name="obd_ecu_offline">ECU offline</string>
+    <string name="settings_share_log_failed">Cannot share log file</string>
+    <string name="settings_share_failed">Share failed: %1$s</string>
+    <plurals name="chart_select_limit">
+        <item quantity="one">You can select up to %1$d signal</item>
+        <item quantity="other">You can select up to %1$d signals</item>
+    </plurals>
+    <string name="chart_content_desc">History chart: %1$s</string>
+    <string name="chart_content_desc_empty">History chart (no data)</string>
+    <string name="chart_content_desc_realtime">Live data chart</string>
+    <string name="shortcut_live_short">Live Data</string>
+    <string name="shortcut_live_long">Open live data</string>
+    <string name="shortcut_dtc_short">DTC</string>
+    <string name="shortcut_dtc_long">Read and clear fault codes</string>
+    <string name="shortcut_ai_short">AI Diagnose</string>
+    <string name="shortcut_ai_long">Open AI diagnosis</string>
+    <string name="shortcut_chart_short">Charts</string>
+    <string name="shortcut_chart_long">Open live data charts</string>
 </resources>

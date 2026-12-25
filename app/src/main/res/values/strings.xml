@@ -1309,10 +1309,34 @@
     <string name="leaf_invalid">請輸入有效的里程與 SoH</string>
     <string name="leaf_saved">已儲存量測紀錄</string>
     <string name="leaf_soh_placeholder">—</string>
-    <string name="chart_select_signals_hint">點選要畫在圖上的訊號（已選 %1$d／最多 %2$d 項）</string>
+    <string name="chart_select_signals_hint">點選要畫在圖上的訊號（已選 %1$d，上限 %2$d）</string>
     <string name="chart_select_clear">全部清除</string>
     <string name="chart_select_done">完成</string>
-    <string name="chart_select_limit">最多只能選 %1$d 項</string>
     <string name="chart_signal_current">目前 %1$s %2$s</string>
     <string name="chart_signal_no_value">尚無數據</string>
+    <string name="dtc_update_err_release">無法取得版本資訊</string>
+    <string name="dtc_update_err_asset">最新版本未提供 DTC 資料庫</string>
+    <string name="dtc_update_err_download">下載失敗</string>
+    <string name="dtc_update_err_format">檔案格式無效</string>
+    <string name="dtc_update_err_write">寫入失敗</string>
+    <plurals name="dtc_update_ok">
+        <item quantity="other">已更新（%1$d bytes）</item>
+    </plurals>
+    <string name="obd_ecu_offline">ECU 離線</string>
+    <string name="settings_share_log_failed">無法分享 LOG 檔案</string>
+    <string name="settings_share_failed">分享失敗：%1$s</string>
+    <plurals name="chart_select_limit">
+        <item quantity="other">最多只能選 %1$d 項</item>
+    </plurals>
+    <string name="chart_content_desc">歷史數據圖：%1$s</string>
+    <string name="chart_content_desc_empty">歷史數據圖（尚無資料）</string>
+    <string name="chart_content_desc_realtime">即時數據曲線圖</string>
+    <string name="shortcut_live_short">即時數據</string>
+    <string name="shortcut_live_long">開啟即時數據</string>
+    <string name="shortcut_dtc_short">故障碼</string>
+    <string name="shortcut_dtc_long">讀取與清除故障碼</string>
+    <string name="shortcut_ai_short">AI 診斷</string>
+    <string name="shortcut_ai_long">開啟 AI 診斷</string>
+    <string name="shortcut_chart_short">數據曲線</string>
+    <string name="shortcut_chart_long">開啟即時數據曲線圖</string>
 </resources>

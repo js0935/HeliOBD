@@ -1,0 +1,55 @@
+# Changelog
+
+本專案所有重要變更記錄於此。版本號對應 `app/build.gradle.kts` 的 `versionName`，GitHub Release 的 tag 為 `vX.Y.Z`、資產固定命名 `HeliOBD.apk`（App 內「檢查更新」依此比對）。
+完整歷史（v0.3.4 以前）見 [README.md](README.md#版本歷史)。
+
+## [0.6.0] - 2026-12-25
+
+### Added
+- `LICENSE`（MIT）
+- 桌面長按捷徑（App Shortcuts）：即時數據、故障碼、AI 診斷、數據曲線
+- 圖表無障礙描述（TalkBack 會朗讀目前繪製的訊號清單／即時曲線圖）
+- 英文字串補齊（DTC 資料庫更新結果、ECU 離線、LOG 分享錯誤、圖表描述、捷徑名稱）
+
+### Changed
+- `DtcUpdater`、`ObdManager`、`SettingsActivity`、`LogUploader` 的使用者可見訊息改由 `strings.xml` 提供（原本硬編碼中文）
+- 「最多只能選 N 項」改用 `<plurals>`，消除 Lint `PluralsCandidate` 警告
+
+### Fixed
+- `AlertDialog` 清單文字在淺色主題下白底白字（`android:textColorAlertDialogListItem` 未設定）
+- 「選擇訊號」對話框重新設計（色點＋名稱＋目前數值＋勾選框，可捲動，最多 6 項）
+
+## [0.5.9] - 2026-12-25
+
+### Changed
+- 「選擇訊號」對話框改為自訂圓角卡片（`dialog_select_signals.xml` / `item_signal_option.xml` / `bg_dialog.xml`）
+- 新增 `Theme.HeliOBD.Dialog.Sheet` 與 `Theme.HeliOBD.Dialog` 的文字色屬性
+
+## [0.5.8] - 2026-12-25
+
+### Fixed
+- 圖表擠在一起：`ChartView`（即時曲線）、`TripChartView`（行程回顧）改為每序列自動縮放＋分軌
+- `DataChartView`（歷史數據圖）改為每系列獨立軌道
+- 圖表文字改以 dp 縮放（原本寫死 px）
+
+## [0.5.7] - 2026-12-25
+
+### Fixed
+- 「檢查更新」無法更新：補回原 release 簽章金鑰並設為 GitHub secrets，CI 於 `v*` tag 自動簽章發佈 Release
+
+## [0.5.6] - 2026-12-25
+
+### Fixed
+- 日夜色票語意反置（`values/` 改為日間淺色、`values-night/` 改為夜間深色）
+- Material 3 色票屬性對應青橘品牌色，按鈕洋紅底色（移除 `buttonBarButtonStyle`、加 `backgroundTint="@null"`）
+
+## [0.5.5] - 2026-12-25
+
+### Fixed
+- Material 3 主題下 `<Button>` 文字消失（34 個 layout 改用 `AppCompatButton`）
+
+## [0.5.4] - 2026-12-25
+
+### Changed
+- 預設 LLM 模型改為 `z-ai/glm-5.3-flash`
+- 更新檢查相容舊版（`pickApkUrl()` 優先 `HeliOBD.apk`，fallback 任一 `.apk`）

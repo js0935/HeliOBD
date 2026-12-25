@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_obd"
+        android:shortcutId="live_data"
+        android:shortcutLongLabel="@string/shortcut_live_long"
+        android:shortcutShortLabel="@string/shortcut_live_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.heli.obd.ui.ObdMonitorActivity"
+            android:targetPackage="com.heli.obd" />
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_dtc"
+        android:shortcutId="dtc"
+        android:shortcutLongLabel="@string/shortcut_dtc_long"
+        android:shortcutShortLabel="@string/shortcut_dtc_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.heli.obd.ui.DtcActivity"
+            android:targetPackage="com.heli.obd" />
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_ai"
+        android:shortcutId="ai_diagnose"
+        android:shortcutLongLabel="@string/shortcut_ai_long"
+        android:shortcutShortLabel="@string/shortcut_ai_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.heli.obd.ui.AiDiagnoseActivity"
+            android:targetPackage="com.heli.obd" />
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_chart"
+        android:shortcutId="charts"
+        android:shortcutLongLabel="@string/shortcut_chart_long"
+        android:shortcutShortLabel="@string/shortcut_chart_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.heli.obd.ui.RealtimeChartActivity"
+            android:targetPackage="com.heli.obd" />
+    </shortcut>
+</shortcuts>

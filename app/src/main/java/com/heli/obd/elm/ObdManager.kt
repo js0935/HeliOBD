@@ -956,7 +956,7 @@ class ObdManager(
                                 .coerceAtMost(ObdConstants.POLL_INTERVAL_MS * 8)
                             if (consecutiveFailures >= ObdConstants.MAX_PID_FAILURES) {
                                 ObdLog.log("連續 ${consecutiveFailures} 次無 PID 數據，暫停輪詢")
-                                mainHandler.post { notifyState(State.Error("ECU 離線")) }
+                                mainHandler.post { notifyState(State.Error(appContext.getString(R.string.obd_ecu_offline))) }
                                 break
                             }
                         }
@@ -967,7 +967,7 @@ class ObdManager(
                             .coerceAtMost(ObdConstants.POLL_INTERVAL_MS * 8)
                         if (consecutiveFailures >= ObdConstants.MAX_PID_FAILURES) {
                             ObdLog.log("連續 ${consecutiveFailures} 次無回應，暫停輪詢")
-                            mainHandler.post { notifyState(State.Error("ECU 離線")) }
+                            mainHandler.post { notifyState(State.Error(appContext.getString(R.string.obd_ecu_offline))) }
                             break
                         }
                     }

@@ -79,6 +79,11 @@ class ChartActivity : BaseActivity() {
             )
         }
         chartView.setSeries(series)
+        chartView.contentDescription = if (series.isEmpty()) {
+            getString(R.string.chart_content_desc_empty)
+        } else {
+            getString(R.string.chart_content_desc, series.joinToString("、") { it.name })
+        }
     }
 
     /** 重新設計的訊號選擇對話框：圓角卡片、色點 + 名稱 + 目前數值 + 勾選框，日夜配色一致 */
@@ -135,7 +140,7 @@ class ChartActivity : BaseActivity() {
                     box.isChecked = false
                     Toast.makeText(
                         this,
-                        getString(R.string.chart_select_limit, MAX_SERIES),
+                        resources.getQuantityString(R.plurals.chart_select_limit, MAX_SERIES, MAX_SERIES),
                         Toast.LENGTH_SHORT,
                     ).show()
                     return@setOnCheckedChangeListener

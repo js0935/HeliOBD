@@ -37,5 +37,6 @@
         android:layout_height="0dp"
         android:layout_marginTop="8dp"
         android:layout_weight="1"
-        android:background="@drawable/bg_card" />
+        android:background="@drawable/bg_card"
+        android:contentDescription="@string/chart_content_desc_empty" />
 </LinearLayout>

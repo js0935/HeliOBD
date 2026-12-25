@@ -232,11 +232,11 @@ class SettingsActivity : BaseActivity(), ObdManager.Listener {
             val ok = LogUploader.shareLogFile(this, file)
             ObdLog.log("doShareLog shareLogFile result=$ok")
             if (!ok) {
-                Toast.makeText(this, "無法分享 LOG 檔案", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, R.string.settings_share_log_failed, Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
             ObdLog.log("doShareLog EXCEPTION: ${e.message}")
-            Toast.makeText(this, "分享失敗: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.settings_share_failed, e.message.orEmpty()), Toast.LENGTH_SHORT).show()
         }
     }
 

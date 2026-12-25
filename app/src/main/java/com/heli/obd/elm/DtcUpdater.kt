@@ -6,6 +6,7 @@
 package com.heli.obd.elm
 
 import android.content.Context
+import com.heli.obd.R
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -61,17 +62,17 @@ object DtcUpdater {
     /** 檢查並下載最新 DTC 資料庫（需在背景執行緒呼叫） */
     fun checkAndUpdate(context: Context): Result {
         val assets = runCatching { fetchReleaseAssets() }.getOrNull()
-            ?: return Result(false, "無法取得版本資訊")
+            ?: return Result(false, context.getString(R.string.dtc_update_err_release))
         val asset = assets.firstOrNull { it.name == ASSET_NAME }
-            ?: return Result(false, "最新版本未提供 DTC 資料庫")
+            ?: return Result(false, context.getString(R.string.dtc_update_err_asset))
         val bytes = runCatching { download(asset.url) }.getOrNull()
-            ?: return Result(false, "下載失敗")
-        if (!isValidSqliteHeader(bytes)) return Result(false, "檔案格式無效")
+            ?: return Result(false, context.getString(R.string.dtc_update_err_download))
+        if (!isValidSqliteHeader(bytes)) return Result(false, context.getString(R.string.dtc_update_err_format))
         val target = File(context.filesDir, TARGET_FILE)
         val ok = runCatching { target.writeBytes(bytes) }.isSuccess
-        if (!ok) return Result(false, "寫入失敗")
+        if (!ok) return Result(false, context.getString(R.string.dtc_update_err_write))
         DtcDatabase.reload(context)
-        return Result(true, "已更新（${bytes.size} bytes）")
+        return Result(true, context.resources.getQuantityString(R.plurals.dtc_update_ok, bytes.size, bytes.size))
     }
 
     private fun fetchReleaseAssets(): List<Asset> {
