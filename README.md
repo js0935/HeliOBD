@@ -25,6 +25,7 @@ HeliOBD 是一套專為汽機車維修與車主設計的 OBD-II 診斷工具，�
 - [常見問題](#常見問題)
 - [授權條款](#授權條款)
 - [下載次數](#下載次數)
+- [畫面截圖](#畫面截圖)
 
 ---
 
@@ -535,3 +536,17 @@ gh api repos/js0935/HeliOBD/releases --paginate \
 ```
 
 或直接用 repo 內腳本：`bash scripts/download-stats.sh`
+
+---
+
+## 畫面截圖
+
+> 由 API 35 模擬器（`heliobd35`，英文語系、淺色主題）以模擬模式擷取。
+
+| 主畫面 | 即時數據（模擬模式） |
+|---|---|
+| ![主畫面](docs/screenshots/01-main.png) | ![即時數據](docs/screenshots/02-live-data.png) |
+
+| 歷史數據圖 | 故障碼 |
+|---|---|
+| ![歷史數據圖](docs/screenshots/03-chart.png) | ![故障碼](docs/screenshots/04-dtc.png) |
