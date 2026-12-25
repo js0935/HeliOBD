@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_app_name">HeliOBD</string>
+    <string name="wear_waiting">Waiting for phone data…</string>
+    <string name="wear_connected">Connected · %1$s</string>
+    <string name="wear_placeholder">—</string>
+    <string name="wear_rpm">%1$d RPM</string>
+    <string name="wear_speed">%1$d km/h</string>
+    <string name="wear_coolant">%1$d °C</string>
+    <string name="wear_voltage">%1$.1f V</string>
+</resources>

@@ -422,6 +422,7 @@ App 內建 RSA 離線授權（與 PC 工具 LicenseKeyGenUI 配對），可選�
 
 | 版本 | 內容 |
 |---|---|
+| v0.7.0 | Wear OS 模組（versionCode 42）：新增 `:wear` module（`com.heli.obd.wear`，standalone Wear App），以 Wearable Data Layer 接收手機推送的 `/heliobd/live`（rpm／speed／coolant／voltage／ts）並顯示；手機端新增 `wear/WearSync`（每 2 秒最多送一次，無 Wear 裝置／Play 服務時靜默忽略）與 `play-services-wearable:19.0.0` 依賴，`App.onCreate()` 掛載；`:wear:assembleDebug` 與 `:app` 測試／lint／detekt 通過 |
 | v0.6.5 | 資料表英文化收尾（versionCode 41）：`ObdDecoder` 負回應代碼（NRC）28 條改為雙語表（`NRC_MESSAGES_ZH`／`NRC_MESSAGES_EN`，`negativeResponseMessages` 依語系取得）；`LicenseValidator` 8 則授權驗證訊息改 `t(zh, en)`；`ObdDecoderTest` 固定 zh 語系並新增英文 NRC 測試。R3（ECU 名稱／NRC／授權訊息英文化）完成 |
 | v0.6.4 | 資料表英文化（versionCode 40）：`EcuNameHelper`（ECU 模組名 78 條）與 `UdsHelper`（NRC 說明與讀寫訊息）改為依系統語系輸出英文（zh 語系維持中文），新增 `EN_NAMES` 對照表與 `t(zh, en)` 語系切換；`EcuNameHelperTest`、`UdsHelperTest` 固定語系並各新增 1 個英文語系測試 |
 | v0.6.3 | Baseline Profile（versionCode 39）：新增 `app/src/main/baseline-prof.txt`（啟動與主畫面熱路徑類別，wildcard 規則）＋ `androidx.profileinstaller:profileinstaller:1.4.1`；release 建置已產出 `assets/dexopt/baseline.prof`（1822 bytes）與 `.profm`（307 bytes），安裝時由系統（API 31+）或 profileinstaller（API 28–30）套用。註：原本要接 `androidx.baselineprofile` 1.5.0 產生器，但該插件在 Kotlin 2.0.21／Gradle 8.11 會讓 `:app:compileNonMinifiedReleaseKotlin` 出現 `scriptSources$kotlin_gradle_plugin_common` 無法 stat 的錯誤，因此先以人工整理的 profile 上線，待工具鏈支援後再換成 macrobenchmark 產出 |

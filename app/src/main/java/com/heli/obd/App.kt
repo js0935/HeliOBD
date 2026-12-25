@@ -11,6 +11,7 @@ import com.google.android.material.color.DynamicColors
 import com.heli.obd.core.Res
 import com.heli.obd.elm.ObdManager
 import com.heli.obd.license.LicenseManager
+import com.heli.obd.wear.WearSync
 
 /**
  * HeliOBD —— App 進入點。
@@ -30,6 +31,8 @@ class App : Application() {
         super.onCreate()
         Res.init(this)
         license = LicenseManager(this, PUBLIC_KEY_B64)
+        // Wear OS 即時數據同步（沒有 Wear 裝置／Play 服務時靜默忽略）
+        runCatching { WearSync.attach(this, MainActivity.ObdManagerHolder.obd(this)) }
         applyAppearance()
         applyDynamicColor()
     }

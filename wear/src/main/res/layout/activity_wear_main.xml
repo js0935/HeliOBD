@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0F1419"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        android:id="@+id/wear_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="@string/wear_waiting"
+        android:textColor="#8A99A8"
+        android:textSize="11sp" />
+
+    <TextView
+        android:id="@+id/wear_rpm"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center"
+        android:text="@string/wear_placeholder"
+        android:textColor="#00B4D8"
+        android:textSize="26sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/wear_speed"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:gravity="center"
+        android:text="@string/wear_placeholder"
+        android:textColor="#F1C40F"
+        android:textSize="18sp" />
+
+    <TextView
+        android:id="@+id/wear_coolant"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:gravity="center"
+        android:text="@string/wear_placeholder"
+        android:textColor="#E74C3C"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/wear_voltage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:gravity="center"
+        android:text="@string/wear_placeholder"
+        android:textColor="#2ECC71"
+        android:textSize="15sp" />
+</LinearLayout>

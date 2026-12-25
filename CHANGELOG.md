@@ -3,6 +3,13 @@
 本專案所有重要變更記錄於此。版本號對應 `app/build.gradle.kts` 的 `versionName`，GitHub Release 的 tag 為 `vX.Y.Z`、資產固定命名 `HeliOBD.apk`（App 內「檢查更新」依此比對）。
 完整歷史（v0.3.4 以前）見 [README.md](README.md#版本歷史)。
 
+## [0.7.0] - 2026-12-25
+
+### Added
+- `:wear` 模組（Wear OS standalone App）：顯示手機推送的即時數據（RPM／車速／水溫／電壓）
+- 手機端 `wear/WearSync`：以 Wearable Data Layer 每 2 秒最多推送一次 `/heliobd/live`
+- `com.google.android.gms:play-services-wearable:19.0.0`
+
 ## [0.6.5] - 2026-12-25
 
 ### Changed

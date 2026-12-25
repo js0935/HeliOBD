@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "MotoDiag"
 include(":app")
+include(":wear")
