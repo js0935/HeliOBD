@@ -15,10 +15,12 @@ import android.util.AttributeSet
 import android.view.View
 import androidx.core.content.ContextCompat
 import com.heli.obd.R
+import java.util.Locale
 
 /**
  * 歷史行程多序列曲線圖：支援靜態顯示與動態回放。
- * 每序列可自訂數值範圍（支援負值，如 Fuel Trim），樣本 x 軸均勻分佈，圖例顯示各序列最新值。
+ * 每序列依實際樣本自動縮放（[ChartScale.autoRange]），避免 RPM 等高上限訊號把其他曲線壓在底部；
+ * 圖例自動換行，軸標示各序列的實際最大／最小值。
  */
 class TripChartView @JvmOverloads constructor(
     context: Context,
@@ -29,6 +31,8 @@ class TripChartView @JvmOverloads constructor(
 
     private var series: List<Series> = emptyList()
     private var samples: List<Map<String, Float>> = emptyList()
+
+    private val density get() = resources.displayMetrics.density
 
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_secondary)
@@ -44,11 +48,7 @@ class TripChartView @JvmOverloads constructor(
     }
     private val legendPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_secondary)
-        textSize = 18f
-    }
-    private val axisPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.text_secondary)
-        textSize = 12f
+        textSize = 11f * resources.displayMetrics.density
     }
     private val cursorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.primary)
@@ -142,20 +142,75 @@ class TripChartView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val padLeft = dp(10f)
-        val padTop = dp(10f)
-        val padRight = dp(64f)
-        val padBottom = dp(26f)
+        val padTop = dp(8f)
+        val padRight = dp(10f)
         val plotW = width.toFloat() - padLeft - padRight
-        val plotH = height.toFloat() - padTop - padBottom
-        if (plotW <= 0 || plotH <= 0) return
+        if (plotW <= 0f) return
+        val plotH = height.toFloat() - padTop - dp(2f)
+        if (plotH <= 0f) return
 
-        drawGrid(canvas, padLeft, padTop, plotW, plotH)
-        drawSeriesLines(canvas, padLeft, padTop, plotW, plotH)
-        if (playbackIndex >= 0 && playbackIndex < samples.size) {
-            drawPlaybackCursor(canvas, padLeft, padTop, plotW, plotH)
+        val multi = series.size > 1
+        if (multi) {
+            drawLanes(canvas, padLeft, padTop, plotW, plotH)
+        } else {
+            drawGrid(canvas, padLeft, padTop, plotW, plotH)
+            drawSeriesLines(canvas, padLeft, padTop, plotW, plotH, padTop, plotH)
         }
-        drawAxisLabels(canvas, padLeft, plotW)
-        drawLegend(canvas, padLeft, plotW)
+        if (playbackIndex >= 0 && playbackIndex < samples.size) {
+            drawPlaybackCursor(canvas, padLeft, padTop, plotW, plotH, multi)
+        }
+    }
+
+    /** 多序列：每序列一軌，各自依樣本自動縮放，軌道左上顯示名稱／目前值，右上顯示範圍 */
+    private fun drawLanes(canvas: Canvas, padLeft: Float, padTop: Float, plotW: Float, plotH: Float) {
+        val n = series.size
+        if (n == 0) return
+        val gap = dp(4f)
+        val laneH = ((plotH - gap * (n - 1)) / n).coerceAtLeast(1f)
+        val textOffset = dp(12f)
+        val idxSample = if (playbackIndex >= 0 && playbackIndex < samples.size) playbackIndex else samples.lastIndex
+
+        series.forEachIndexed { idx, s ->
+            val top = padTop + idx * (laneH + gap)
+            val bottom = top + laneH
+            canvas.drawLine(padLeft, bottom, padLeft + plotW, bottom, gridPaint)
+
+            val vals = samples.mapNotNull { it[s.label] }
+            val latest = if (idxSample >= 0) samples.getOrNull(idxSample)?.get(s.label) else null
+
+            legendPaint.color = s.color
+            val valueText = latest?.let { fmt(it) } ?: "—"
+            val avgText = vals.takeIf { it.size >= 2 }?.let { " AVG ${fmt(it.average().toFloat())}" } ?: ""
+            canvas.drawText("${s.label} $valueText$avgText", padLeft + dp(2f), top + textOffset, legendPaint)
+
+            if (vals.size >= 2) {
+                val rangeText = "${fmt(vals.max())}/${fmt(vals.min())}"
+                val tw = legendPaint.measureText(rangeText)
+                canvas.drawText(rangeText, padLeft + plotW - tw - dp(2f), top + textOffset, legendPaint)
+
+                val drawUpTo = if (playbackIndex >= 0) (playbackIndex + 1).coerceAtMost(samples.size) else samples.size
+                if (drawUpTo >= 2 && samples.size >= 2) {
+                    val (lo, hi) = ChartScale.autoRange(vals, s.maxValue)
+                    linePaint.color = s.color
+                    reusablePath.reset()
+                    var started = false
+                    val curveTop = top + dp(2f)
+                    val curveH = (bottom - curveTop).coerceAtLeast(1f)
+                    for (i in 0 until drawUpTo) {
+                        val v = samples[i][s.label] ?: continue
+                        val x = padLeft + plotW * i / (samples.size - 1)
+                        val y = bottom - ChartScale.ratio(v, lo, hi) * curveH
+                        if (!started) {
+                            reusablePath.moveTo(x, y)
+                            started = true
+                        } else {
+                            reusablePath.lineTo(x, y)
+                        }
+                    }
+                    canvas.drawPath(reusablePath, linePaint)
+                }
+            }
+        }
     }
 
     private fun drawGrid(canvas: Canvas, padLeft: Float, padTop: Float, plotW: Float, plotH: Float) {
@@ -167,21 +222,30 @@ class TripChartView @JvmOverloads constructor(
     }
 
     private fun drawSeriesLines(
-        canvas: Canvas, padLeft: Float, padTop: Float, plotW: Float, plotH: Float,
+        canvas: Canvas,
+        padLeft: Float,
+        padTop: Float,
+        plotW: Float,
+        plotH: Float,
+        curveTop: Float,
+        curveH: Float,
     ) {
         val n = samples.size
         if (n < 2) return
         val drawUpTo = if (playbackIndex >= 0) (playbackIndex + 1).coerceAtMost(n) else n
         if (drawUpTo < 2) return
         for (s in series) {
+            val visible = samples.take(drawUpTo).mapNotNull { it[s.label] }
+            if (visible.size < 2) continue
+            val (lo, hi) = ChartScale.autoRange(visible, s.maxValue)
             linePaint.color = s.color
             reusablePath.reset()
             var started = false
             for (i in 0 until drawUpTo) {
                 val v = samples[i][s.label] ?: continue
                 val x = padLeft + plotW * i / (n - 1)
-                val ratio = ((v - s.minValue) / (s.maxValue - s.minValue)).coerceIn(0f, 1f)
-                val y = padTop + plotH * (1f - ratio)
+                val ratio = ChartScale.ratio(v, lo, hi)
+                val y = curveTop + curveH * (1f - ratio)
                 if (!started) {
                     reusablePath.moveTo(x, y)
                     started = true
@@ -194,63 +258,36 @@ class TripChartView @JvmOverloads constructor(
     }
 
     private fun drawPlaybackCursor(
-        canvas: Canvas, padLeft: Float, padTop: Float, plotW: Float, plotH: Float,
+        canvas: Canvas,
+        padLeft: Float,
+        padTop: Float,
+        plotW: Float,
+        plotH: Float,
+        multi: Boolean,
     ) {
         val n = samples.size
         if (n < 2 || playbackIndex < 0 || playbackIndex >= n) return
         val x = padLeft + plotW * playbackIndex / (n - 1)
         canvas.drawLine(x, padTop, x, padTop + plotH, cursorPaint)
-        for (s in series) {
-            val v = samples[playbackIndex][s.label] ?: continue
-            val ratio = ((v - s.minValue) / (s.maxValue - s.minValue)).coerceIn(0f, 1f)
-            val y = padTop + plotH * (1f - ratio)
-            dotPaint.color = s.color
-            canvas.drawCircle(x, y, dp(5f), dotPaint)
+        if (!multi) {
+            val visible = samples.take(playbackIndex + 1)
+            for (s in series) {
+                val v = samples[playbackIndex][s.label] ?: continue
+                val pts = visible.mapNotNull { it[s.label] }
+                if (pts.size < 2) continue
+                val (lo, hi) = ChartScale.autoRange(pts, s.maxValue)
+                val y = padTop + plotH * (1f - ChartScale.ratio(v, lo, hi))
+                dotPaint.color = s.color
+                canvas.drawCircle(x, y, dp(5f), dotPaint)
+            }
         }
         onPlaybackProgress?.invoke(playbackIndex, n)
     }
 
-    private fun drawAxisLabels(canvas: Canvas, padLeft: Float, plotW: Float) {
-        var ry = dp(24f)
-        for (s in series) {
-            val vals = samples.mapNotNull { it[s.label] }
-            if (vals.size >= 2) {
-                val max = vals.max()
-                val min = vals.min()
-                axisPaint.color = s.color
-                canvas.drawText("${fmt(max)}/${fmt(min)}", padLeft + plotW + dp(4f), ry, axisPaint)
-            }
-            ry += dp(18f)
-        }
-    }
-
-    private fun drawLegend(canvas: Canvas, padLeft: Float, plotW: Float) {
-        val idx = if (playbackIndex >= 0) playbackIndex else samples.lastIndex
-        if (idx < 0) return
-        val latest = samples[idx]
-        var x = padLeft
-        val baseline = height.toFloat() - dp(6f)
-        for (s in series) {
-            val v = latest[s.label]
-            val valueText = v?.let { fmt(it) } ?: "—"
-            val avgText = samples.mapNotNull { it[s.label] }
-                .takeIf { it.size >= 2 }
-                ?.let { fmt(it.average().toFloat()) }
-                ?: ""
-            val text = "${s.label} $valueText${if (avgText.isNotEmpty()) " AVG $avgText" else ""}"
-            legendPaint.color = s.color
-            val tw = legendPaint.measureText(text)
-            if (x + tw > padLeft + plotW) break
-            canvas.drawText(text, x, baseline, legendPaint)
-            x += tw + dp(14f)
-        }
-    }
-
     private fun fmt(value: Float): String =
-        if (value == value.toInt().toFloat()) value.toInt().toString() else "%.1f".format(value)
+        if (value == value.toInt().toFloat()) value.toInt().toString() else String.format(Locale.US, "%.1f", value)
 
-    private fun dp(value: Float): Float =
-        value * resources.displayMetrics.density
+    private fun dp(value: Float): Float = value * density
 
     companion object {
         private const val PLAYBACK_INTERVAL_MS = 100L

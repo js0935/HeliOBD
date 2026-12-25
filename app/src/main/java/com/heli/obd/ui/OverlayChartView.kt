@@ -49,7 +49,7 @@ class OverlayChartView @JvmOverloads constructor(
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_secondary)
-        textSize = 22f
+        textSize = 11f * resources.displayMetrics.density
     }
     private val path = Path()
 
@@ -86,12 +86,18 @@ class OverlayChartView @JvmOverloads constructor(
         drawSeries(canvas, seriesA, paintA, padLeft, padTop, plotW, plotH)
         drawSeries(canvas, seriesB, paintB, padLeft, padTop, plotW, plotH)
 
-        // 圖例
+        // 圖例（依實際文字寬度排版，避免重疊）
         val baseY = h - dp(8f)
-        paintA.color.let { labelPaint.color = it }
-        canvas.drawText("A · $labelA", padLeft, baseY, labelPaint)
-        labelPaint.color = paintB.color
-        canvas.drawText("B · $labelB", padLeft + dp(90f), baseY, labelPaint)
+        val textA = "A · $labelA"
+        val textB = "B · $labelB"
+        val wA = labelPaint.measureText(textA)
+        labelPaint.color = paintA.color
+        canvas.drawText(textA, padLeft, baseY, labelPaint)
+        val xB = padLeft + wA + dp(14f)
+        if (xB + labelPaint.measureText(textB) <= w - padRight) {
+            labelPaint.color = paintB.color
+            canvas.drawText(textB, xB, baseY, labelPaint)
+        }
     }
 
     private fun drawSeries(

@@ -1,7 +1,13 @@
 'use strict';
 
-const CACHE_NAME = 'heliobd-dashboard-v1';
-const ASSETS = ['./index.html', './analytics.js', './manifest.webmanifest'];
+const CACHE_NAME = 'heliobd-dashboard-v4';
+const ASSETS = [
+  './index.html',
+  './analytics.js',
+  './vendor/chart.umd.min.js',
+  './vendor/chartjs-plugin-zoom.min.js',
+  './manifest.webmanifest',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

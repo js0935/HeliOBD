@@ -68,15 +68,21 @@
   .kpi .value.success { color: var(--success); }
   .kpi .unit { font-size: 12px; color: var(--text-secondary); margin-left: 3px; font-weight: 400; }
   .chart-grid {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; margin-top: 16px;
   }
-  @media (max-width: 960px) { .chart-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { .chart-grid { grid-template-columns: 1fr; } }
   .card {
     background: var(--surface); border: 1px solid var(--stroke);
-    border-radius: 12px; padding: 14px;
+    border-radius: 12px; padding: 14px; min-width: 0;
   }
   .card h2 { font-size: 14px; margin: 0 0 10px; color: var(--text-secondary); font-weight: 600; }
-  canvas { width: 100%; height: 260px; display: block; }
+  canvas { display: block; }
+  .chart-box { position: relative; height: 280px; }
+  .chart-box canvas { width: 100% !important; height: 100% !important; }
+  .chart-empty {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: var(--text-secondary); font-size: 13px; pointer-events: none;
+  }
   .table-wrap {
     margin-top: 16px; background: var(--surface); border: 1px solid var(--stroke);
     border-radius: 12px; overflow: auto; max-height: 360px;
@@ -87,8 +93,7 @@
   td:first-child, th:first-child { text-align: left; }
   .muted { color: var(--text-secondary); }
   .status { color: var(--text-secondary); font-size: 12px; }
-  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; font-size: 12px; color: var(--text-secondary); }
-  .legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+  .chart-hint { font-size: 11px; color: var(--text-secondary); margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -101,6 +106,8 @@
   <button id="btn-sample" class="primary">載入範例資料</button>
   <button id="btn-import">匯入 CSV / JSON</button>
   <button id="btn-export-csv">匯出摘要 CSV</button>
+  <button id="btn-export-png">匯出圖表 PNG</button>
+  <button id="btn-reset-zoom">重設縮放</button>
   <input id="file-input" type="file" accept=".csv,.json,.txt" />
   <span id="status" class="status">尚未載入資料</span>
 </header>
@@ -139,16 +146,28 @@
 
   <section class="chart-grid">
     <div class="card">
-      <h2>速度 / 轉速趨勢（各自正規化）</h2>
-      <canvas id="line-chart"></canvas>
-      <div class="legend">
-        <span><span class="dot" style="background:#00b4d8"></span>速度 (km/h)</span>
-        <span><span class="dot" style="background:#ff6b35"></span>轉速 (rpm)</span>
+      <h2>速度 / 轉速趨勢（左軸 km/h、右軸 rpm）</h2>
+      <div class="chart-box">
+        <canvas id="line-chart"></canvas>
+        <div class="chart-empty" id="line-empty" hidden>資料不足，無法繪圖</div>
       </div>
+      <div class="chart-hint">滾輪縮放、拖曳平移；點下方圖例可切換顯示</div>
     </div>
     <div class="card">
       <h2>時間分桶里程（km）</h2>
-      <canvas id="bar-chart"></canvas>
+      <div class="chart-box">
+        <canvas id="bar-chart"></canvas>
+        <div class="chart-empty" id="bar-empty" hidden>沒有可顯示的分桶資料</div>
+      </div>
+      <div class="chart-hint">滑過長條看該桶統計；滾輪縮放、拖曳平移</div>
+    </div>
+    <div class="card">
+      <h2>速度分布（km/h）</h2>
+      <div class="chart-box">
+        <canvas id="hist-chart"></canvas>
+        <div class="chart-empty" id="hist-empty" hidden>沒有速度資料</div>
+      </div>
+      <div class="chart-hint">每 10 km/h 一格，滑過看樣本數</div>
     </div>
   </section>
 
@@ -165,6 +184,8 @@
   </section>
 </main>
 
+<script src="vendor/chart.umd.min.js"></script>
+<script src="vendor/chartjs-plugin-zoom.min.js"></script>
 <script src="analytics.js"></script>
 <script>
 (function () {
@@ -209,100 +230,295 @@
     ].join('');
   }
 
-  function setupCanvas(canvas) {
-    const dpr = window.devicePixelRatio || 1;
-    const rect = canvas.getBoundingClientRect();
-    const w = Math.max(300, rect.width);
-    const h = 260;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    const ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return { ctx, w, h };
+  // ---------------- Chart.js setup ----------------
+  const chartState = { line: null, bar: null, hist: null };
+  const CHART_FONT = '"Segoe UI", "Noto Sans TC", system-ui, sans-serif';
+  const HAS_CHART = typeof window.Chart === 'function';
+  if (HAS_CHART) {
+    Chart.defaults.color = '#8a99a8';
+    Chart.defaults.borderColor = 'rgba(138,153,168,0.18)';
+    Chart.defaults.font.family = CHART_FONT;
+    Chart.defaults.font.size = 11;
+    Chart.defaults.animation = false;
+    if (window.ChartZoom) {
+      try {
+        if (!Chart.registry.plugins.get('zoom')) Chart.register(window.ChartZoom);
+      } catch (e) { /* already registered */ }
+    }
   }
 
-  function drawLineChart(samples) {
-    const canvas = $('line-chart');
-    const { ctx, w, h } = setupCanvas(canvas);
-    ctx.clearRect(0, 0, w, h);
-    const padL = 46, padR = 12, padT = 12, padB = 24;
-    const plotW = w - padL - padR;
-    const plotH = h - padT - padB;
-    ctx.strokeStyle = 'rgba(138,153,168,0.25)';
-    ctx.fillStyle = '#8a99a8';
-    ctx.font = '11px sans-serif';
-    ctx.lineWidth = 1;
-    for (let i = 0; i <= 4; i++) {
-      const y = padT + (plotH * i) / 4;
-      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
-      ctx.fillText(`${100 - i * 25}%`, 6, y + 4);
-    }
-    if (samples.length < 2) {
-      ctx.fillStyle = '#8a99a8';
-      ctx.font = '13px sans-serif';
-      ctx.fillText('資料不足，無法繪圖', padL + 10, padT + plotH / 2);
-      return;
-    }
-    const series = [
-      { key: 'speed', color: '#00b4d8' },
-      { key: 'rpm', color: '#ff6b35' },
-    ];
-    for (const s of series) {
-      const vals = samples.map((x) => x[s.key]).filter((v) => typeof v === 'number');
-      if (vals.length === 0) continue;
-      const max = Math.max(...vals, 1);
-      ctx.strokeStyle = s.color;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      let started = false;
-      for (let i = 0; i < samples.length; i++) {
-        const v = samples[i][s.key];
-        if (typeof v !== 'number') continue;
-        const x = padL + (plotW * i) / (samples.length - 1);
-        const y = padT + plotH * (1 - Math.min(1, v / max));
-        if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+  const pad2 = (n) => String(n).padStart(2, '0');
+  function fmtTime(t, withDate) {
+    const d = new Date(t);
+    const hm = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    return withDate ? pad2(d.getMonth() + 1) + '/' + pad2(d.getDate()) + ' ' + hm : hm;
+  }
+  const fmtVal = (v, d) => (typeof v === 'number' ? v.toFixed(d) : '—');
+
+  function medianGap(samples) {
+    const g = [];
+    for (let i = 1; i < samples.length; i++) g.push(samples[i].time - samples[i - 1].time);
+    g.sort((a, b) => a - b);
+    return g.length ? g[Math.floor(g.length / 2)] : 1000;
+  }
+  function seriesPoints(samples, key, breakGap) {
+    const pts = [];
+    let prevT = null;
+    for (const s of samples) {
+      const v = s[key];
+      if (typeof v !== 'number') { prevT = null; continue; }
+      if (prevT !== null && s.time - prevT > breakGap) {
+        pts.push({ x: prevT + (s.time - prevT) / 2, y: null });
       }
-      ctx.stroke();
+      pts.push({ x: s.time, y: v });
+      prevT = s.time;
     }
-    ctx.fillStyle = '#8a99a8';
-    ctx.fillText('樣本索引', padL + plotW - 56, h - 6);
+    return pts;
+  }
+  function zoomOptions() {
+    return {
+      pan: { enabled: true, mode: 'x' },
+      zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: 'x' },
+    };
   }
 
-  function drawBarChart(buckets) {
-    const canvas = $('bar-chart');
-    const { ctx, w, h } = setupCanvas(canvas);
-    ctx.clearRect(0, 0, w, h);
-    const padL = 12, padR = 12, padT = 20, padB = 28;
-    const plotW = w - padL - padR;
-    const plotH = h - padT - padB;
-    if (!buckets || buckets.length === 0) {
-      ctx.fillStyle = '#8a99a8';
-      ctx.font = '13px sans-serif';
-      ctx.fillText('沒有可顯示的分桶資料', padL + 10, padT + plotH / 2);
-      return;
-    }
-    const max = Math.max(...buckets.map((b) => b.distanceKm), 1e-6);
-    const slot = plotW / buckets.length;
-    const barW = Math.max(2, slot * 0.6);
-    const base = padT + plotH;
-    ctx.font = '11px sans-serif';
-    ctx.textAlign = 'center';
-    buckets.forEach((b, i) => {
-      const cx = padL + slot * (i + 0.5);
-      const bh = plotH * Math.min(1, b.distanceKm / max);
-      ctx.fillStyle = 'rgba(255,255,255,0.08)';
-      ctx.fillRect(cx - barW / 2, padT, barW, plotH);
-      ctx.fillStyle = '#00b4d8';
-      ctx.fillRect(cx - barW / 2, base - bh, barW, bh);
-      ctx.fillStyle = '#e8edf2';
-      ctx.fillText(b.distanceKm.toFixed(2), cx, base - bh - 5);
-      ctx.fillStyle = '#8a99a8';
-      const step = buckets.length > 10 ? 2 : 1;
-      if (i % step === 0 || i === buckets.length - 1) {
-        ctx.fillText(b.label, cx, h - 8);
-      }
+  function ensureLineChart() {
+    if (chartState.line) return chartState.line;
+    if (!HAS_CHART) return null;
+    chartState.line = new Chart($('line-chart').getContext('2d'), {
+      type: 'line',
+      data: {
+        datasets: [
+          {
+            label: '速度 (km/h)', yAxisID: 'y', data: [],
+            borderColor: '#00b4d8', backgroundColor: 'rgba(0,180,216,0.12)',
+            borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, pointHoverBorderWidth: 2,
+            tension: 0.25, spanGaps: false, fill: true,
+          },
+          {
+            label: '轉速 (rpm)', yAxisID: 'y1', data: [],
+            borderColor: '#ff6b35', backgroundColor: 'rgba(255,107,53,0.10)',
+            borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, pointHoverBorderWidth: 2,
+            tension: 0.25, spanGaps: false, fill: true,
+          },
+        ],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        interaction: { mode: 'x', intersect: false },
+        scales: {
+          x: {
+            type: 'linear',
+            grid: { color: 'rgba(138,153,168,0.10)' },
+            ticks: { maxTicksLimit: 6, callback: (v) => fmtTime(v, (chartState.lineSpan || 0) > 6 * 3600 * 1000) },
+          },
+          y: {
+            position: 'left', beginAtZero: true,
+            title: { display: true, text: 'km/h', color: '#00b4d8' },
+            grid: { color: 'rgba(138,153,168,0.18)' },
+          },
+          y1: {
+            position: 'right', beginAtZero: true,
+            title: { display: true, text: 'rpm', color: '#ff6b35' },
+            grid: { drawOnChartArea: false },
+          },
+        },
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { usePointStyle: true, pointStyle: 'line', boxWidth: 22, boxHeight: 8, padding: 14 },
+          },
+          tooltip: {
+            callbacks: {
+              title: (items) => (items.length ? fmtTime(items[0].parsed.x, true) : ''),
+              label: (item) => {
+                const v = item.parsed.y;
+                if (v === null || v === undefined) return item.dataset.label + ': —';
+                return item.datasetIndex === 0
+                  ? item.dataset.label + ': ' + v.toFixed(0) + ' km/h'
+                  : item.dataset.label + ': ' + v.toFixed(0) + ' rpm';
+              },
+            },
+          },
+          zoom: zoomOptions(),
+        },
+      },
     });
-    ctx.textAlign = 'left';
+    return chartState.line;
+  }
+
+  function ensureBarChart() {
+    if (chartState.bar) return chartState.bar;
+    if (!HAS_CHART) return null;
+    chartState.bar = new Chart($('bar-chart').getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: [],
+        datasets: [{
+          label: '里程 (km)', data: [],
+          backgroundColor: 'rgba(0,180,216,0.85)', hoverBackgroundColor: '#7ee0f5',
+          borderRadius: 4, maxBarThickness: 48,
+        }],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        scales: {
+          x: { grid: { display: false }, ticks: { autoSkip: true, maxRotation: 0 } },
+          y: {
+            beginAtZero: true,
+            title: { display: true, text: 'km' },
+            grid: { color: 'rgba(138,153,168,0.18)' },
+          },
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (item) => '里程 ' + Number(item.parsed.y).toFixed(2) + ' km',
+              afterBody: (items) => {
+                const b = (chartState.barBuckets || [])[items[0].dataIndex];
+                if (!b) return '';
+                return [
+                  '平均速度 ' + fmtVal(b.avgSpeed, 1) + ' km/h',
+                  '最高速度 ' + fmtVal(b.maxSpeed, 0) + ' km/h',
+                  '樣本 ' + b.sampleCount + ' 筆',
+                ];
+              },
+            },
+          },
+          zoom: zoomOptions(),
+        },
+      },
+    });
+    return chartState.bar;
+  }
+
+  function ensureHistChart() {
+    if (chartState.hist) return chartState.hist;
+    if (!HAS_CHART) return null;
+    chartState.hist = new Chart($('hist-chart').getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: [],
+        datasets: [{
+          label: '樣本數', data: [],
+          backgroundColor: 'rgba(46,204,113,0.85)', hoverBackgroundColor: 'rgba(255,107,53,0.9)',
+          borderRadius: 3, maxBarThickness: 40,
+        }],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        scales: {
+          x: { grid: { display: false }, ticks: { autoSkip: true, maxRotation: 0 }, title: { display: true, text: 'km/h' } },
+          y: { beginAtZero: true, title: { display: true, text: '筆數' }, grid: { color: 'rgba(138,153,168,0.18)' } },
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              title: (items) => {
+                const h = chartState.histBins;
+                if (!h) return '';
+                const i = items[0].dataIndex;
+                return (i * h.binW) + '–' + ((i + 1) * h.binW) + ' km/h';
+              },
+              label: (item) => item.parsed.y + ' 筆',
+              afterBody: (items) => {
+                const h = chartState.histBins;
+                if (!h || !h.total) return '';
+                return '佔比 ' + (h.counts[items[0].dataIndex] / h.total * 100).toFixed(1) + '%';
+              },
+            },
+          },
+          zoom: zoomOptions(),
+        },
+      },
+    });
+    return chartState.hist;
+  }
+
+  function renderLineChart(samples) {
+    const hasData = samples && samples.length >= 2;
+    const empty = $('line-empty');
+    if (empty) empty.hidden = hasData;
+    const ch = ensureLineChart();
+    if (!ch) return;
+    if (!hasData) {
+      ch.data.datasets[0].data = [];
+      ch.data.datasets[1].data = [];
+      ch.update('none');
+      return;
+    }
+    chartState.lineSpan = samples[samples.length - 1].time - samples[0].time;
+    const breakGap = Math.max(medianGap(samples) * 5, 5000);
+    ch.data.datasets[0].data = seriesPoints(samples, 'speed', breakGap);
+    ch.data.datasets[1].data = seriesPoints(samples, 'rpm', breakGap);
+    ch.update('none');
+  }
+
+  function renderBarChart(buckets) {
+    const has = !!(buckets && buckets.length > 0);
+    const empty = $('bar-empty');
+    if (empty) empty.hidden = has;
+    const ch = ensureBarChart();
+    if (!ch) return;
+    chartState.barBuckets = buckets || [];
+    ch.data.labels = (buckets || []).map((b) => b.label);
+    ch.data.datasets[0].data = (buckets || []).map((b) => Number(b.distanceKm.toFixed(3)));
+    ch.update('none');
+  }
+
+  function renderHistChart(samples) {
+    const speeds = [];
+    for (const s of samples || []) if (typeof s.speed === 'number') speeds.push(s.speed);
+    const empty = $('hist-empty');
+    if (empty) empty.hidden = speeds.length > 0;
+    const ch = ensureHistChart();
+    if (!ch) return;
+    if (speeds.length === 0) {
+      ch.data.labels = [];
+      ch.data.datasets[0].data = [];
+      ch.update('none');
+      return;
+    }
+    let maxS = 0;
+    for (const v of speeds) if (v > maxS) maxS = v;
+    const binW = maxS > 120 ? 20 : 10;
+    const nBins = Math.max(1, Math.min(24, Math.ceil((maxS + 1e-9) / binW)));
+    const counts = new Array(nBins).fill(0);
+    for (const v of speeds) counts[Math.min(nBins - 1, Math.floor(v / binW))]++;
+    chartState.histBins = { binW: binW, counts: counts, total: speeds.length };
+    ch.data.labels = counts.map((_, i) => i * binW);
+    ch.data.datasets[0].data = counts;
+    ch.update('none');
+  }
+
+  // export all three canvases as one PNG
+  function exportPng() {
+    const ids = ['line-chart', 'bar-chart', 'hist-chart'];
+    const parts = ids.map((id) => $(id)).filter((c) => c && c.width);
+    if (parts.length === 0) return;
+    const gap = 12;
+    const w = Math.max.apply(null, parts.map((c) => c.width));
+    const h = parts.reduce((a, c) => a + c.height + gap, 0);
+    const out = document.createElement('canvas');
+    out.width = w;
+    out.height = h;
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = '#1b2530';
+    ctx.fillRect(0, 0, w, h);
+    let y = 0;
+    for (const c of parts) {
+      ctx.drawImage(c, 0, y);
+      y += c.height + gap;
+    }
+    const a = document.createElement('a');
+    a.href = out.toDataURL('image/png');
+    a.download = 'heliobd_charts.png';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setStatus('已匯出圖表 PNG');
   }
 
   function renderTable(samples) {
@@ -323,8 +539,9 @@
     const filters = readFilters();
     const filtered = A.filterSamples(allSamples, filters);
     renderKpis(filtered, allSamples.length);
-    drawLineChart(filtered);
-    drawBarChart(A.buckets(filtered, 10));
+    renderLineChart(filtered);
+    renderBarChart(A.buckets(filtered, 10));
+    renderHistChart(filtered);
     renderTable(filtered);
   }
 
@@ -414,7 +631,17 @@
     for (const id of ['min-speed', 'max-speed', 'min-rpm', 'max-rpm']) $(id).value = '';
     render();
   });
-  window.addEventListener('resize', render);
+  const exportBtn = $('btn-export-png');
+  if (exportBtn) exportBtn.addEventListener('click', exportPng);
+  const resetZoomBtn = $('btn-reset-zoom');
+  if (resetZoomBtn) {
+    resetZoomBtn.addEventListener('click', () => {
+      ['line', 'bar', 'hist'].forEach((k) => {
+        const ch = chartState[k];
+        if (ch && typeof ch.resetZoom === 'function') ch.resetZoom();
+      });
+    });
+  }
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

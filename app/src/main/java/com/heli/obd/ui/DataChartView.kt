@@ -19,8 +19,8 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * 歷史數據重疊圖：多系列各自自動縮放（比較趨勢形狀），
- * 頂部圖例顯示每系列目前值與範圍，底部為繪圖區。
+ * 歷史數據多系列走勢圖：每個系列獨立一軌（分軌顯示）並各自自動縮放，
+ * 因此多條曲線不會互相重疊擠成一團；頂部圖例顯示每系列目前值與範圍。
  */
 class DataChartView @JvmOverloads constructor(
     context: Context,
@@ -101,6 +101,25 @@ class DataChartView @JvmOverloads constructor(
         invalidate()
     }
 
+    private data class Lane(val series: Series, val top: Float, val bottom: Float, val lo: Float, val hi: Float)
+
+    private fun buildLanes(chartTop: Float, chartBottom: Float, chartLeft: Float, chartRight: Float): List<Lane> {
+        val n = seriesList.size
+        if (n == 0) return emptyList()
+        val plotH = chartBottom - chartTop
+        val gap = if (n > 1) 8f * density else 0f
+        val laneH = ((plotH - gap * (n - 1)) / n).coerceAtLeast(1f)
+        return seriesList.mapIndexed { i, s ->
+            val top = chartTop + i * (laneH + gap)
+            val (lo, hi) = if (s.points.size >= 2) {
+                ChartScale.autoRange(s.points, 1f)
+            } else {
+                0f to 1f
+            }
+            Lane(s, top, top + laneH, lo, hi)
+        }
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val pad = (10f * density).toInt()
@@ -135,28 +154,26 @@ class DataChartView @JvmOverloads constructor(
 
         val plotH = chartBottom - chartTop
         if (plotH <= 0f) return
-        for (i in 0..GRID_COUNT) {
-            val gy = chartTop + plotH * i / GRID_COUNT
-            canvas.drawLine(chartLeft, gy, chartRight, gy, gridPaint)
-        }
 
-        for (s in seriesList) {
-            if (s.points.size < 2) continue
-            val min = s.points.minOrNull() ?: 0f
-            val max = s.points.maxOrNull() ?: 0f
-            val span = (max - min).takeIf { it > 0f } ?: 1f
+        val lanes = buildLanes(chartTop, chartBottom, chartLeft, chartRight)
+        for (lane in lanes) {
+            // 每軌上下界線
+            canvas.drawLine(chartLeft, lane.top, chartRight, lane.top, gridPaint)
+            canvas.drawLine(chartLeft, lane.bottom, chartRight, lane.bottom, gridPaint)
+            if (lane.series.points.size < 2) continue
+            val laneH = lane.bottom - lane.top
             linePath.reset()
-            s.points.forEachIndexed { i, v ->
-                val x = chartLeft + (chartRight - chartLeft) * i / (s.points.size - 1)
-                val py = chartBottom - (v - min) / span * plotH
+            lane.series.points.forEachIndexed { i, v ->
+                val x = chartLeft + (chartRight - chartLeft) * i / (lane.series.points.size - 1)
+                val py = lane.bottom - ChartScale.ratio(v, lane.lo, lane.hi) * laneH
                 if (i == 0) linePath.moveTo(x, py) else linePath.lineTo(x, py)
             }
-            linePaint.color = s.color
+            linePaint.color = lane.series.color
             canvas.drawPath(linePath, linePaint)
         }
 
         drawAxisLabels(canvas, chartRight)
-        drawCrosshair(canvas, chartLeft, chartRight, chartTop, chartBottom, plotH)
+        drawCrosshair(canvas, chartLeft, chartRight, lanes)
     }
 
     private fun drawAxisLabels(canvas: Canvas, chartRight: Float) {
@@ -176,24 +193,21 @@ class DataChartView @JvmOverloads constructor(
         canvas: Canvas,
         chartLeft: Float,
         chartRight: Float,
-        chartTop: Float,
-        chartBottom: Float,
-        plotH: Float,
+        lanes: List<Lane>,
     ) {
-        if (selectedIndex < 0) return
+        if (selectedIndex < 0 || lanes.isEmpty()) return
         val maxSize = seriesList.maxOfOrNull { it.points.size } ?: 0
         if (maxSize < 2) return
         val cx = chartLeft + (chartRight - chartLeft) * selectedIndex / (maxSize - 1)
-        canvas.drawLine(cx, chartTop, cx, chartBottom, crosshairPaint)
-        for (s in seriesList) {
+        canvas.drawLine(cx, lanes.first().top, cx, lanes.last().bottom, crosshairPaint)
+        for (lane in lanes) {
+            val s = lane.series
             if (s.points.isEmpty()) continue
             val idx = (selectedIndex.toFloat() * (s.points.size - 1) / (maxSize - 1))
                 .roundToInt().coerceIn(0, s.points.size - 1)
             val v = s.points[idx]
-            val min = s.points.minOrNull() ?: 0f
-            val max = s.points.maxOrNull() ?: 0f
-            val span = (max - min).takeIf { it > 0f } ?: 1f
-            val py = chartBottom - (v - min) / span * plotH
+            val laneH = lane.bottom - lane.top
+            val py = lane.bottom - ChartScale.ratio(v, lane.lo, lane.hi) * laneH
             dotPaint.color = s.color
             canvas.drawCircle(cx, py, 4f * density, dotPaint)
             textPaint.color = s.color
@@ -204,7 +218,7 @@ class DataChartView @JvmOverloads constructor(
             } else {
                 cx + 8f * density
             }
-            canvas.drawText(text, tx, py - 8f * density, textPaint)
+            canvas.drawText(text, tx, (py - 8f * density).coerceAtLeast(lane.top + 12f * density), textPaint)
         }
     }
 
