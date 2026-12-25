@@ -3,6 +3,15 @@
 本專案所有重要變更記錄於此。版本號對應 `app/build.gradle.kts` 的 `versionName`，GitHub Release 的 tag 為 `vX.Y.Z`、資產固定命名 `HeliOBD.apk`（App 內「檢查更新」依此比對）。
 完整歷史（v0.3.4 以前）見 [README.md](README.md#版本歷史)。
 
+## [0.6.5] - 2026-12-25
+
+### Changed
+- `ObdDecoder`：UDS 負回應代碼（NRC）說明改雙語表，依系統語系回傳中文或英文
+- `LicenseValidator`：授權驗證錯誤訊息改為中英雙語（`t(zh, en)`）
+
+### Tests
+- `ObdDecoderTest` 固定 zh 語系並新增英文 NRC 測試
+
 ## [0.6.4] - 2026-12-25
 
 ### Changed

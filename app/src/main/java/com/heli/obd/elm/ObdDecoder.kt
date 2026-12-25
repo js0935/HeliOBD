@@ -807,7 +807,8 @@ object ObdDecoder {
     // ===== UDS 負回應（NRC）解讀 =====
 
     /** ISO 14229 負回應碼（NRC）含義對照；未定義的回傳 null */
-    val negativeResponseMessages: Map<Int, String> = mapOf(
+    /** ISO 14229 負回應代碼（NRC）中文說明（zh 語系） */
+    private val NRC_MESSAGES_ZH: Map<Int, String> = mapOf(
         0x00 to "成功（正回應）",
         0x10 to "一般拒絕",
         0x11 to "服務不支援",
@@ -837,6 +838,42 @@ object ObdDecoder {
         0x83 to "身分存取被鎖定",
         0x84 to "有效憑證已到期",
     )
+
+    /** ISO 14229 負回應代碼（NRC）英文說明（非 zh 語系） */
+    private val NRC_MESSAGES_EN: Map<Int, String> = mapOf(
+        0x00 to "Success (positive response)",
+        0x10 to "General reject",
+        0x11 to "Service not supported",
+        0x12 to "Sub-function not supported",
+        0x13 to "Incorrect message length or format",
+        0x14 to "Response too long",
+        0x21 to "Busy, repeat request",
+        0x22 to "Conditions not correct",
+        0x24 to "Request sequence error",
+        0x25 to "No response from subnet",
+        0x26 to "Failure prevents execution",
+        0x31 to "Request out of range",
+        0x33 to "Security access denied",
+        0x34 to "Authentication failure",
+        0x35 to "Invalid key",
+        0x36 to "Exceeded number of attempts",
+        0x37 to "Required time delay not expired",
+        0x70 to "Upload/download not accepted",
+        0x71 to "Transfer data aborted",
+        0x72 to "General programming failure",
+        0x73 to "Wrong block sequence counter",
+        0x78 to "Request correctly received, response pending",
+        0x7E to "Sub-function not supported in active session",
+        0x7F to "Service not supported in active session",
+        0x81 to "Exceeded maximum number of sessions",
+        0x82 to "Service not supported",
+        0x83 to "Identity access locked",
+        0x84 to "Valid credentials expired",
+    )
+
+    /** 目前語系的 NRC 說明表 */
+    val negativeResponseMessages: Map<Int, String>
+        get() = if (Locale.getDefault().language == "zh") NRC_MESSAGES_ZH else NRC_MESSAGES_EN
 
     /**
      * 從回應解析 UDS 負回應碼（NRC）。回應格式為 `7F <service> <NRC>`（可帶 header）。

@@ -5,6 +5,8 @@
  */
 package com.heli.obd.license
 
+import java.util.Locale
+
 import java.security.KeyFactory
 import java.security.PublicKey
 import java.security.Signature
@@ -60,11 +62,15 @@ object LicenseValidator {
 
     private var cachedPublicKey: PublicKey? = null
 
+    /** 依系統語系選中文或英文訊息（zh 語系用中文，其餘用英文） */
+    private fun t(zh: String, en: String): String =
+        if (Locale.getDefault().language == "zh") zh else en
+
     private val publicKey: PublicKey
         get() {
             cachedPublicKey?.let { return it }
             require(publicKeyB64.isNotBlank()) {
-                "尚未設定公鑰：請先在 LicenseKeyGenUI 產生金鑰對，再把 base64 公鑰貼入 App.kt"
+                t("尚未設定公鑰：請先在 LicenseKeyGenUI 產生金鑰對，再把 base64 公鑰貼入 App.kt", "Public key not set: generate a key pair in LicenseKeyGenUI and paste the base64 public key into App.kt")
             }
             val der = Base64.getDecoder().decode(publicKeyB64)
             val key = KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(der))
@@ -83,11 +89,11 @@ object LicenseValidator {
             update(decodeUrl(payloadB64))
         }
         if (verifier.verify(decodeUrl(sigB64))) VerifyResult.Ok
-        else VerifyResult.Error("簽章驗證失敗（金鑰非由你的私鑰簽發）")
+        else VerifyResult.Error(t("簽章驗證失敗（金鑰非由你的私鑰簽發）", "Signature verification failed (not signed by your private key)"))
     } catch (e: IllegalArgumentException) {
-        VerifyResult.Error(e.message ?: "金鑰格式錯誤")
+        VerifyResult.Error(e.message ?: t("金鑰格式錯誤", "Invalid key format"))
     } catch (e: Exception) {
-        VerifyResult.Error("簽章驗證例外：${e.message}")
+        VerifyResult.Error(t("簽章驗證例外：${e.message}", "Signature verification error: ${e.message}"))
     }
 
     /** 解析 payload（不驗證簽章）。@throws IllegalArgumentException 格式錯誤 */
@@ -106,7 +112,7 @@ object LicenseValidator {
             }
         }
 
-        val mid = field("mid") ?: throw IllegalArgumentException("payload 缺少 mid")
+        val mid = field("mid") ?: throw IllegalArgumentException(t("payload 缺少 mid", "Payload is missing mid"))
         val feat = field("feat")?.toIntOrNull() ?: 0
         val exp = field("exp") // null = 永久
 
@@ -124,15 +130,15 @@ object LicenseValidator {
     }
 
     private fun split(licenseKey: String): Pair<String, String> {
-        require(licenseKey.startsWith(PREFIX)) { "金鑰必須以 $PREFIX 開頭" }
+        require(licenseKey.startsWith(PREFIX)) { t("金鑰必須以 $PREFIX 開頭", "Key must start with $PREFIX") }
         val body = licenseKey.removePrefix(PREFIX)
         val dot = body.indexOf('.')
-        require(dot > 0 && dot < body.lastIndex) { "金鑰格式錯誤：缺少 . 分隔符" }
+        require(dot > 0 && dot < body.lastIndex) { t("金鑰格式錯誤：缺少 . 分隔符", "Invalid key format: missing . separator") }
         return body.substring(0, dot) to body.substring(dot + 1)
     }
 
     private fun decodeUrl(s: String): ByteArray {
-        require(s.length % 4 != 1) { "Base64url 長度錯誤" }
+        require(s.length % 4 != 1) { t("Base64url 長度錯誤", "Invalid Base64url length") }
         val padded = s.replace('-', '+').replace('_', '/')
             .let { if (it.length % 4 == 0) it else it + "=".repeat(4 - it.length % 4) }
         return Base64.getDecoder().decode(padded)

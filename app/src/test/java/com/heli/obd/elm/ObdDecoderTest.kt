@@ -1,10 +1,34 @@
 package com.heli.obd.elm
 
+import java.util.Locale
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 
 class ObdDecoderTest {
+
+    private lateinit var originalLocale: Locale
+
+    @Before
+    fun pinChineseLocale() {
+        originalLocale = Locale.getDefault()
+        Locale.setDefault(Locale.TRADITIONAL_CHINESE)
+    }
+
+    @After
+    fun restoreLocale() {
+        Locale.setDefault(originalLocale)
+    }
+
+    @Test
+    fun `英文語系 NRC 說明改英文`() {
+        Locale.setDefault(Locale.ENGLISH)
+        assertEquals("Request out of range", ObdDecoder.negativeResponseMessage(0x31))
+        assertEquals("Service not supported", ObdDecoder.negativeResponseMessage(0x11))
+        assertNull(ObdDecoder.negativeResponseMessage(0x99))
+    }
 
     // ===== ISO 14230-4 (KWP) / ISO 9141-2 帶 3-byte header 的回應 =====
 
