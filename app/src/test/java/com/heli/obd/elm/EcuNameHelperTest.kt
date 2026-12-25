@@ -1,10 +1,35 @@
 package com.heli.obd.elm
 
+import java.util.Locale
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 
 class EcuNameHelperTest {
+
+    private lateinit var originalLocale: Locale
+
+    @Before
+    fun pinChineseLocale() {
+        originalLocale = Locale.getDefault()
+        Locale.setDefault(Locale.TRADITIONAL_CHINESE)
+    }
+
+    @After
+    fun restoreLocale() {
+        Locale.setDefault(originalLocale)
+    }
+
+    @Test
+    fun `英文語系回傳英文模組名`() {
+        Locale.setDefault(Locale.ENGLISH)
+        assertEquals("Engine", EcuNameHelper.ecuNameFor("7E8"))
+        assertEquals("Transmission", EcuNameHelper.ecuNameFor("7E9"))
+        assertEquals("Airbag", EcuNameHelper.ecuNameFor("77F", "Audi"))
+        assertEquals("Instrument cluster", EcuNameHelper.ecuNameFor("763", "Infiniti"))
+    }
 
     @Test
     fun `通用映射七E八引擎七E九變速箱`() {

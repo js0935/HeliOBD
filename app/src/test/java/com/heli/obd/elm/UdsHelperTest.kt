@@ -1,12 +1,36 @@
 package com.heli.obd.elm
 
+import java.util.Locale
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 class UdsHelperTest {
+
+    private lateinit var originalLocale: Locale
+
+    @Before
+    fun pinChineseLocale() {
+        originalLocale = Locale.getDefault()
+        Locale.setDefault(Locale.TRADITIONAL_CHINESE)
+    }
+
+    @After
+    fun restoreLocale() {
+        Locale.setDefault(originalLocale)
+    }
+
+    @Test
+    fun `英文語系 NRC 與訊息改英文`() {
+        Locale.setDefault(Locale.ENGLISH)
+        assertTrue(UdsHelper.nrcDescription("11").startsWith("Service not supported"))
+        assertTrue(UdsHelper.parseReadResponse("", "F190").text == "No response")
+        assertTrue(UdsHelper.parseWriteResponse("6EF190", "F190").text == "Write OK")
+    }
 
     @Test
     fun `normalizeHex 去除空白與非 hex 並轉大寫`() {

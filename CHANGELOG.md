@@ -3,6 +3,15 @@
 本專案所有重要變更記錄於此。版本號對應 `app/build.gradle.kts` 的 `versionName`，GitHub Release 的 tag 為 `vX.Y.Z`、資產固定命名 `HeliOBD.apk`（App 內「檢查更新」依此比對）。
 完整歷史（v0.3.4 以前）見 [README.md](README.md#版本歷史)。
 
+## [0.6.4] - 2026-12-25
+
+### Changed
+- `EcuNameHelper`：ECU 模組名稱依系統語系輸出（英文語系顯示 Engine / Transmission / Airbag…）
+- `UdsHelper`：NRC 說明與 UDS 讀寫訊息依系統語系輸出（英文語系顯示英文）
+
+### Tests
+- `EcuNameHelperTest`、`UdsHelperTest` 固定測試語系（zh_TW）並新增英文語系測試
+
 ## [0.6.3] - 2026-12-25
 
 ### Added

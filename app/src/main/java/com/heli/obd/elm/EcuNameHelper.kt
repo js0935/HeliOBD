@@ -5,6 +5,8 @@
  */
 package com.heli.obd.elm
 
+import java.util.Locale
+
 /**
  * ECU 名稱查詢（移植 Car Scanner CAN11bitHelper.GetECUName 的精簡品牌對照）。
  * 依「回應 header」與「車廠品牌」回傳模組中文名稱；未收錄回 null。
@@ -16,16 +18,101 @@ object EcuNameHelper {
     /** 依回應 header 與品牌查詢 ECU 名稱；未收錄回 null */
     fun ecuNameFor(responseHeader: String, brand: String? = null): String? {
         val header = responseHeader.trim().uppercase()
-        if (header == "7E8") return "引擎"
-        if (header == "7E9") return "變速箱"
+        if (header == "7E8") return localize("引擎")
+        if (header == "7E9") return localize("變速箱")
         val normalized = brand?.trim()?.uppercase() ?: return null
         val table = BRAND_TABLES[normalized] ?: return null
         if (normalized == "BMW" || normalized == "MINI") {
             if (header.length != 3) return null
-            return table[header.substring(1, 3)]
+            return table[header.substring(1, 3)]?.let { localize(it) }
         }
-        return table[header]
+        return table[header]?.let { localize(it) }
     }
+
+    /** 英文模組名稱（非 zh 語系時使用） */
+    private val EN_NAMES = mapOf(
+        "引擎" to "Engine",
+        "變速箱" to "Transmission",
+        "影音系統" to "Infotainment",
+        "電動尾門" to "Power tailgate",
+        "混合動力電池管理" to "Hybrid battery management",
+        "啟動/存取授權" to "Start/access authorization",
+        "電子手煞車" to "Electronic parking brake",
+        "煞車系統感測器" to "Brake system sensor",
+        "前乘客座椅" to "Front passenger seat",
+        "車頂" to "Roof",
+        "電視" to "TV",
+        "充電單元" to "Charging unit",
+        "空調" to "A/C",
+        "主動轉向" to "Active steering",
+        "致動器" to "Actuator",
+        "差速鎖" to "Differential lock",
+        "車道變換輔助" to "Lane change assist",
+        "媒體系統 1" to "Media system 1",
+        "CAN 閘道" to "CAN gateway",
+        "停車輔助" to "Park assist",
+        "第二加熱器" to "Auxiliary heater 2",
+        "後座空調" to "Rear A/C",
+        "駕駛側車門" to "Driver door",
+        "自適應巡航" to "Adaptive cruise control",
+        "拖車" to "Trailer",
+        "緊急呼叫單元" to "Emergency call unit",
+        "安全氣囊" to "Airbag",
+        "自動調平控制單元" to "Auto level control unit",
+        "中央舒適單元" to "Central convenience unit",
+        "高壓電池充電管理" to "HV battery charge management",
+        "轉向" to "Steering",
+        "駕駛座椅" to "Driver seat",
+        "導航" to "Navigation",
+        "特殊功能單元" to "Special function unit",
+        "儀表板" to "Instrument cluster",
+        "頭燈水平校正" to "Headlight leveling",
+        "電動驅動" to "Electric drive",
+        "高壓電池充電器" to "HV battery charger",
+        "充電控制" to "Charging control",
+        "後攝影機" to "Rear camera",
+        "四輪驅動" to "AWD",
+        "音響系統" to "Audio system",
+        "前方輔助" to "Front assist",
+        "煞車輔助" to "Brake assist",
+        "前乘客車門" to "Front passenger door",
+        "電話" to "Phone",
+        "防盜器" to "Immobilizer",
+        "進入與啟動系統" to "Entry & start system",
+        "DVD 換片機" to "DVD changer",
+        "中央閘道" to "Central gateway",
+        "氣壓懸吊" to "Air suspension",
+        "後加熱器" to "Rear heater",
+        "懸吊" to "Suspension",
+        "EV 空調" to "EV A/C",
+        "緊急呼叫" to "Emergency call",
+        "啟動/停止系統" to "Start/stop system",
+        "後馬達發電機" to "Rear motor generator",
+        "插電式控制" to "Plug-in control",
+        "高壓電池" to "HV battery",
+        "太陽能充電控制" to "Solar charging control",
+        "雷達巡航控制" to "Radar cruise control",
+        "閘道" to "Gateway",
+        "混合動力電池" to "Hybrid battery",
+        "智慧鑰匙" to "Smart key",
+        "底盤" to "Chassis",
+        "側車門" to "Side door",
+        "空調/暖氣" to "A/C & heater",
+        "進入系統" to "Entry system",
+        "後車門" to "Rear door",
+        "多媒體" to "Multimedia",
+        "擴大機" to "Amplifier",
+        "啟動-停止系統" to "Start-stop system",
+        "顯示器" to "Display",
+        "AWC 四輪驅動" to "AWC AWD",
+        "後差速器" to "Rear differential",
+        "分動箱" to "Transfer case",
+        "地形反應" to "Terrain response",
+    )
+
+    /** 依系統語系將中文模組名轉為英文（zh 語系維持中文） */
+    private fun localize(name: String): String =
+        if (Locale.getDefault().language == "zh") name else EN_NAMES[name] ?: name
 
     /** VAG 集團（VW/Audi/Seat/Skoda/Porsche/Bentley/Cupra） */
     private val VAG_TABLE = mapOf(
